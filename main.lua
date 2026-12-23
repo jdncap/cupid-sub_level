@@ -26,6 +26,7 @@ local trimCols = {
     { 0.34, 0.52, 0.58 },
     { 0.64, 0.30, 0.34 }
 }
+
 local function hit(a, b)
     return a.x < b.x + b.w and a.x + a.w > b.x and a.y < b.y + b.h and a.y + a.h > b.y
 end
@@ -47,10 +48,13 @@ local function spawnBits(x, y, col, n, spd)
     }
   end
 end
+
+
 local function addShk(t, m)
     if t > shk then shk = t end
     if m > shkM then shkM = m end
 end
+
 local function addP(x, y, pw, ph, k, extra)
     local hp = 1
     if k == "h" then hp = 2 end
@@ -72,6 +76,8 @@ local function addP(x, y, pw, ph, k, extra)
   end
     plat[#plat + 1] = pl
 end
+
+
 local function addDeco(y, ch)
     deco[#deco + 1] = { x = lx + 18, y = y + 20, w = 14, h = ch - 40 }
     deco[#deco + 1] = { x = rx - 32, y = y + 20, w = 14, h = ch - 40 }
@@ -83,6 +89,8 @@ local function addDeco(y, ch)
         deco[#deco + 1] = { x = vx, y = y, w = 8, h = ch }
   end
 end
+
+
 local function blowBarrel(bx, by, pw, ph)
     local cx = bx + pw / 2
     local cy = by + ph / 2
@@ -109,11 +117,14 @@ local function blowBarrel(bx, by, pw, ph)
       end
     end
   end
+  
     for i = 1, #pending do
         local b = pending[i]
         blowBarrel(b[1], b[2], b[3], b[4])
   end
 end
+
+
 local function makeChunk()
     local pat = love.math.random(1, 6)
     if pat == lastPat then
@@ -211,6 +222,9 @@ if pat == 1 then
 addDeco(y, ch)
     nextY = nextY + ch
 end
+
+
+
 local function reset()
     plat = {}
     shots = {}
@@ -246,6 +260,9 @@ local function reset()
         makeChunk()
   end
 end
+
+
+
 function love.load()
     w, h = love.graphics.getDimensions()
     rx = w - wallW
@@ -253,6 +270,7 @@ function love.load()
     cupid.input.bind("reset", { "r" })
     reset()
 end
+
 function love.update(dt)
     dt = math.min(dt, 0.025)
     cupid.update(dt)
@@ -260,7 +278,8 @@ if cupid.input.pressed("reset") then
         reset()
         return
   end
-mFlash = math.max(0, mFlash - dt)
+    mFlash = math.max(0, mFlash - dt)
+  
     if shk > 0 then shk = math.max(0, shk - dt) end
 for i = #plat, 1, -1 do
         local pl = plat[i]
@@ -355,6 +374,7 @@ for i = 1, #plat do
       end
     end
   end
+  
 for i = #shots, 1, -1 do
     local b = shots[i]
     b.y = b.y + b.vy * dt
@@ -410,7 +430,409 @@ for i = #deco, 1, -1 do
         table.remove(deco, i)
     end
   end
+end
+  
 
+
+
+
+
+
+local drops = {}
+local pops = {}
+local tr = {}
+local pts = 0
+local shd = 0
+local cmb = 0
+local maxCmb = 0
+local magT = 0
+local ovT = 0
+local trCd = 0
+local lastD = 0
+local wasG = false
+local function addPop(x, y, txt, col)
+pops[#pops + 1] = {
+x = x,
+y = y,
+txt = txt,
+col = col or { 1, 1, 1 },
+t = 0.78,
+max = 0.78
+    }
+  end
+local function addDrop(k, x, y)
+local sz = (k == "s") and 8 or ((k == "b") and 11 or 14)
+drops[#drops + 1] = {
+k = k,
+x = x - sz / 2,
+y = y - sz / 2,
+w = sz,
+h = sz,
+vx = love.math.random(-115, 115),
+vy = love.math.random(-220, -90),
+life = 11,
+pulled = false
+    }
+  end
+local function spawnLoot(x, y, n, bigC, itemC)
+for _ = 1, n do
+local k = (love.math.random() < bigC) and "b" or "s"
+addDrop(k, x, y)
+    end
+if love.math.random() < itemC then
+local r = love.math.random()
+if r < 0.42 then
+addDrop("h", x, y)
+      elseif r < 0.76 then
+addDrop("c", x, y)
+      else
+addDrop("m", x, y)
+      end
+    end
+  end
+local function init4()
+drops = {}
+pops = {}
+tr = {}
+pts = 0
+shd = 0
+cmb = 0
+maxCmb = 0
+magT = 0
+ovT = 0
+trCd = 0
+lastD = depth
+wasG = false
+p.c4 = true
+  end
+local load3 = love.load
+function love.load()
+load3()
+init4()
+  end
+local upd3 = love.update
+function love.update(dt)
+if not p.c4 then init4() end
+local wasDead = dead
+local wasHstop = hstop > 0
+local prevHp = p.hp or 4
+local prevAmmo = p.ammo or 0
+local snapF = {}
+local snapP = {}
+if not wasDead and not wasHstop then
+    for i = 1, #foes do
+        local f = foes[i]
+        snapF[i] = { ref = f, x = f.x + f.w / 2, y = f.y + f.h / 2, b = f.y + f.h, k = f.k }
+      end
+    for i = 1, #plat do
+        local pl = plat[i]
+        if pl.k == "c" or pl.k == "h" or pl.k == "e" then
+            snapP[#snapP + 1] = { ref = pl, x = pl.x + pl.w / 2, y = pl.y + pl.h / 2, b = pl.y + pl.h, k = pl.k }
+        end
+      end
+    end
+upd3(dt)
+if not p.c4 then
+    init4()
+    return
+    end
+if dead then return end
+local step = math.min(dt, 0.025)
+if ovT > 0 then
+    ovT = math.max(0, ovT - step)
+    if p.ammo < prevAmmo then
+        p.ammo = p.maxAmmo
+        spawnBits(p.x + p.w / 2, p.y + p.h, { 1, 0.90, 0.30 }, 3, 95)
+      end
+    end
+if magT > 0 then
+    magT = math.max(0, magT - step)
+    end
+if depth > lastD then
+    pts = pts + (depth - lastD)
+    lastD = depth
+    end
+if not wasDead and not wasHstop then
+    local liveF = {}
+    for i = 1, #foes do liveF[foes[i]] = true end
+    for i = 1, #snapF do
+        local s = snapF[i]
+        if not liveF[s.ref] and s.b >= camY - 125 then
+            cmb = cmb + 1
+            if cmb > maxCmb then maxCmb = cmb end
+            local mult = 1 + math.floor(cmb / 3) * 0.5
+            local g = math.floor(30 * mult)
+            pts = pts + g
+            local count = 1 + math.min(3, math.floor(cmb / 3))
+            spawnLoot(s.x, s.y, count, math.min(0.45, cmb * 0.06), 0.15)
+            addPop(s.x - 16, s.y - 10, "+" .. g, cmb >= 3 and { 1, 0.88, 0.32 } or { 0.95, 0.95, 0.95 })
+        end
+      end
+local liveP = {}
+    for i = 1, #plat do liveP[plat[i]] = true end
+    for i = 1, #snapP do
+        local s = snapP[i]
+        if not liveP[s.ref] and s.b >= camY - 125 then
+            if s.k == "e" then
+                cmb = cmb + 1
+                if cmb > maxCmb then maxCmb = cmb end
+                pts = pts + 25
+                spawnLoot(s.x, s.y, 2, 0.35, 0.18)
+                addPop(s.x - 18, s.y - 12, "BLAST!", { 1, 0.58, 0.22 })
+          elseif s.k == "h" then
+                pts = pts + 15
+                spawnLoot(s.x, s.y, 2, 0.22, 0.14)
+          else
+                pts = pts + 10
+                spawnLoot(s.x, s.y, love.math.random() < 0.65 and 1 or 2, 0.08, 0.08)
+          end
+        end
+      end
+    end
+if p.hp < prevHp then
+    if cmb >= 3 then
+        addPop(p.x - 14, p.y - 16, "CHAIN LOST", { 0.95, 0.34, 0.34 })
+      end
+    cmb = 0
+    elseif p.ground and not wasG then
+    if cmb >= 3 then
+        local bon = cmb * 25
+        pts = pts + bon
+        if cmb >= 8 then
+            if p.hp < p.maxHp then
+                p.hp = p.hp + 1
+                addPop(p.x - 24, p.y - 20, "x" .. cmb .. " +1 HP!", { 0.35, 0.96, 0.62 })
+          else
+                shd = shd + 4
+                addPop(p.x - 24, p.y - 20, "x" .. cmb .. " +4 SHD", { 1, 0.88, 0.32 })
+          end
+            shd = shd + 3
+            addShk(0.14, 4)
+        elseif cmb >= 5 then
+            shd = shd + 2
+            addPop(p.x - 22, p.y - 18, "x" .. cmb .. " +2 SHD", { 1, 0.88, 0.32 })
+            addShk(0.09, 3)
+        else
+            shd = shd + 1
+            addPop(p.x - 20, p.y - 16, "x" .. cmb .. " +" .. bon, { 0.52, 0.92, 0.96 })
+        end
+      end
+    cmb = 0
+    end
+wasG = p.ground
+trCd = math.max(0, trCd - step)
+if trCd <= 0 and (p.vy > 360 or p.vy < -280 or ovT > 0) then
+    trCd = 0.035
+    local col = (ovT > 0) and { 1, 0.88, 0.32 } or ((p.vy < -280) and { 0.45, 0.95, 0.85 } or { 0.68, 0.82, 0.78 })
+    tr[#tr + 1] = { x = p.x, y = p.y, w = p.w, h = p.h, a = 0.42, col = col }
+    end
+for i = #tr, 1, -1 do
+    tr[i].a = tr[i].a - step * 2.6
+    if tr[i].a <= 0 then table.remove(tr, i) end
+    end
+for i = #drops, 1, -1 do
+    local d = drops[i]
+    d.life = d.life - step
+    if d.k == "s" or d.k == "b" then
+        local px = p.x + p.w / 2
+        local py = p.y + p.h / 2
+        local dx = px - (d.x + d.w / 2)
+        local dy = py - (d.y + d.h / 2)
+        local dist = math.sqrt(dx * dx + dy * dy)
+        local rad = (magT > 0) and 460 or 96
+        if dist < rad and dist > 0.1 then
+            local pull = (magT > 0) and 520 or 320
+            d.vx = (dx / dist) * pull
+            d.vy = (dy / dist) * pull
+            d.pulled = true
+        else
+            d.pulled = false
+        end
+      end
+if not d.pulled then
+        d.vy = math.min(460, d.vy + 540 * step)
+        d.vx = d.vx * (1 - math.min(1, step * 2.4))
+      end
+local prevB = d.y + d.h
+    d.x = d.x + d.vx * step
+    d.y = d.y + d.vy * step
+    if d.x < lx + 2 then d.x = lx + 2; d.vx = math.abs(d.vx) * 0.5 end
+    if d.x + d.w > rx - 2 then d.x = rx - 2 - d.w; d.vx = -math.abs(d.vx) * 0.5 end
+if not d.pulled and d.vy >= 0 then
+        for j = 1, #plat do
+            local pl = plat[j]
+            if d.x + d.w > pl.x and d.x < pl.x + pl.w then
+                if prevB <= pl.y + 10 and d.y + d.h >= pl.y then
+                    d.y = pl.y - d.h
+                    if d.vy > 90 then
+                        d.vy = -d.vy * 0.35
+              else
+                        d.vy = 0
+              end
+                    d.vx = d.vx * 0.68
+                    break
+            end
+          end
+        end
+      end
+
+      
+if hit(p, d) then
+        if d.k == "s" then
+            shd = shd + 1
+            pts = pts + 15
+            spawnBits(d.x + d.w / 2, d.y + d.h / 2, { 0.32, 0.92, 0.88 }, 4, 95)
+        elseif d.k == "b" then
+            shd = shd + 3
+            pts = pts + 45
+            spawnBits(d.x + d.w / 2, d.y + d.h / 2, { 1, 0.86, 0.28 }, 6, 120)
+            addPop(d.x - 8, d.y - 8, "+3 SHD", { 1, 0.88, 0.32 })
+        elseif d.k == "h" then
+            if p.hp < p.maxHp then
+                p.hp = p.hp + 1
+                addPop(p.x - 8, p.y - 14, "+1 HP", { 1, 0.38, 0.48 })
+          else
+                pts = pts + 75
+                addPop(p.x - 10, p.y - 14, "+75 PTS", { 1, 0.62, 0.68 })
+          end
+            spawnBits(d.x + d.w / 2, d.y + d.h / 2, { 1, 0.35, 0.45 }, 8, 130)
+        elseif d.k == "c" then
+            p.ammo = p.maxAmmo
+            ovT = 4.5
+            addPop(p.x - 20, p.y - 14, "OVERDRIVE", { 1, 0.90, 0.28 })
+            spawnBits(d.x + d.w / 2, d.y + d.h / 2, { 1, 0.90, 0.28 }, 10, 145)
+        elseif d.k == "m" then
+            magT = 6.0
+            addPop(p.x - 14, p.y - 14, "MAGNET", { 0.32, 0.86, 1 })
+            spawnBits(d.x + d.w / 2, d.y + d.h / 2, { 0.32, 0.86, 1 }, 10, 145)
+        end
+        table.remove(drops, i)
+      elseif d.life <= 0 or d.y + d.h < camY - 140 then
+        table.remove(drops, i)
+      end
+    end
+
+    
+for i = #pops, 1, -1 do
+    local pp = pops[i]
+    pp.y = pp.y - 46 * step
+    pp.t = pp.t - step
+    if pp.t <= 0 then table.remove(pops, i) end
+    end
+  end
+local draw3 = love.draw
+function love.draw()
+draw3()
+if not dead then
+    local ox, oy = 0, 0
+    if shk > 0 then
+        ox = (love.math.random() - 0.5) * shkM * 2
+        oy = (love.math.random() - 0.5) * shkM * 2
+      end
+love.graphics.setScissor(lx, 0, rx - lx, h)
+    love.graphics.push()
+    love.graphics.translate(ox, -camY + oy)
+for i = 1, #tr do
+        local t = tr[i]
+        love.graphics.setColor(t.col[1], t.col[2], t.col[3], t.a)
+        love.graphics.rectangle("fill", t.x, t.y, t.w, t.h)
+      end
+if ovT > 0 then
+        love.graphics.setColor(1, 0.90, 0.28)
+        love.graphics.rectangle("line", p.x - 2, p.y - 2, p.w + 4, p.h + 4)
+      end
+for i = 1, #drops do
+        local d = drops[i]
+        if d.k == "s" then
+            love.graphics.setColor(0.30, 0.92, 0.86)
+            love.graphics.rectangle("fill", d.x, d.y, d.w, d.h)
+            love.graphics.setColor(0.88, 1, 1)
+            love.graphics.rectangle("line", d.x, d.y, d.w, d.h)
+        elseif d.k == "b" then
+            love.graphics.setColor(1, 0.82, 0.22)
+            love.graphics.rectangle("fill", d.x, d.y, d.w, d.h)
+            love.graphics.setColor(1, 0.98, 0.78)
+            love.graphics.rectangle("line", d.x, d.y, d.w, d.h)
+        elseif d.k == "h" then
+            love.graphics.setColor(0.92, 0.24, 0.34)
+            love.graphics.rectangle("fill", d.x, d.y, d.w, d.h)
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.rectangle("fill", d.x + 5, d.y + 3, 4, 8)
+            love.graphics.rectangle("fill", d.x + 3, d.y + 5, 8, 4)
+        elseif d.k == "c" then
+            love.graphics.setColor(0.96, 0.82, 0.18)
+            love.graphics.rectangle("fill", d.x, d.y, d.w, d.h)
+            love.graphics.setColor(0.18, 0.14, 0.08)
+            love.graphics.rectangle("fill", d.x + 4, d.y + 4, 6, 6)
+            love.graphics.setColor(1, 1, 0.8)
+            love.graphics.rectangle("line", d.x, d.y, d.w, d.h)
+        else
+            love.graphics.setColor(0.24, 0.74, 0.96)
+            love.graphics.rectangle("fill", d.x, d.y, d.w, d.h)
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.rectangle("line", d.x + 3, d.y + 3, 8, 8)
+        end
+      end
+
+      
+for i = 1, #pops do
+        local pp = pops[i]
+        love.graphics.setColor(pp.col[1], pp.col[2], pp.col[3], pp.t / pp.max)
+        love.graphics.print(pp.txt, pp.x, pp.y)
+      end
+love.graphics.pop()
+    love.graphics.setScissor()
+    end
+local hx = rx + 12
+love.graphics.setColor(1, 1, 1)
+love.graphics.print("pts " .. pts, hx, 14)
+love.graphics.setColor(0.32, 0.94, 0.88)
+love.graphics.print("shd " .. shd, hx, 34)
+love.graphics.setColor(0.82, 0.84, 0.90)
+love.graphics.print("top x" .. maxCmb, hx, 54)
+if cmb > 0 then
+    love.graphics.setColor(0.20, 0.22, 0.28)
+    love.graphics.rectangle("fill", hx, 80, wallW - 24, 34)
+    love.graphics.setColor(cmb >= 5 and { 1, 0.84, 0.26 } or { 0.36, 0.92, 0.86 })
+    love.graphics.rectangle("line", hx, 80, wallW - 24, 34)
+    love.graphics.print("CHAIN x" .. cmb, hx + 8, 90)
+    end
+local by = 128
+if ovT > 0 then
+    love.graphics.setColor(1, 0.90, 0.28)
+    love.graphics.print("OVERDRIVE", hx, by)
+    love.graphics.setColor(0.22, 0.22, 0.26)
+    love.graphics.rectangle("fill", hx, by + 18, wallW - 24, 8)
+    love.graphics.setColor(1, 0.90, 0.28)
+    love.graphics.rectangle("fill", hx, by + 18, (wallW - 24) * (ovT / 4.5), 8)
+    by = by + 36
+    end
+if magT > 0 then
+    love.graphics.setColor(0.32, 0.86, 1)
+    love.graphics.print("MAGNET", hx, by)
+    love.graphics.setColor(0.22, 0.22, 0.26)
+    love.graphics.rectangle("fill", hx, by + 18, wallW - 24, 8)
+    love.graphics.setColor(0.32, 0.86, 1)
+    love.graphics.rectangle("fill", hx, by + 18, (wallW - 24) * (magT / 6.0), 8)
+    end
+if dead then
+    love.graphics.setColor(0.88, 0.90, 0.95)
+    love.graphics.printf("PTS: " .. pts .. "   SHARDS: " .. shd .. "   TOP CHAIN: x" .. maxCmb, 0, h / 2 + 18, w, "center")
+    end
+  end
+
+
+
+
+
+
+
+
+
+
+
+
+  
 
 
 
