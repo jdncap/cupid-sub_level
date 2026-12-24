@@ -1791,7 +1791,569 @@ local mx, my = love.mouse.getPosition()
 end
 
 
-
+local meta = {
+shd = 0,
+bestD = 0,
+bestP = 0,
+bestC = 0,
+runs = 0,
+hp = 0,
+cell = 0,
+mag = 0,
+greed = 0,
+boot = "pulse",
+hasSpread = false,
+hasBeam = false,
+hasAegis = false
+}
+local c6 = {
+st = "title",
+prevSt = "title",
+beams = {},
+banked = false,
+earned = 0,
+bonShd = 0,
+newBest = false,
+msg = "",
+msgT = 0,
+msgCol = { 0.42, 0.96, 0.82 }
+}
+local function loadMeta()
+local sv = cupid.load("sub_meta", nil)
+if type(sv) == "table" then
+for k, v in pairs(sv) do
+if meta[k] ~= nil then meta[k] = v end
+    end
+  end
+end
+local function saveMeta()
+cupid.save("sub_meta", meta)
+end
+local function setMsg(txt, col)
+c6.msg = txt
+c6.msgT = 1.6
+c6.msgCol = col or { 0.42, 0.96, 0.82 }
+end
+local shop = {
+{
+id = "hp",
+name = "HULL PLATE",
+desc = "+1 start max hp",
+cost = function() return 25 + meta.hp * 20 end,
+maxed = function() return meta.hp >= 4 end,
+tag = function() return "LV " .. meta.hp .. "/4" end,
+buy = function() meta.hp = meta.hp + 1 end
+  },
+{
+id = "cell",
+name = "CAPACITOR",
+desc = "+2 start charge",
+cost = function() return 20 + meta.cell * 20 end,
+maxed = function() return meta.cell >= 4 end,
+tag = function() return "LV " .. meta.cell .. "/4" end,
+buy = function() meta.cell = meta.cell + 1 end
+  },
+{
+id = "mag",
+name = "SHARD COIL",
+desc = "+40 pull range",
+cost = function() return 20 + meta.mag * 18 end,
+maxed = function() return meta.mag >= 4 end,
+tag = function() return "LV " .. meta.mag .. "/4" end,
+buy = function() meta.mag = meta.mag + 1 end
+  },
+{
+id = "greed",
+name = "SCAVENGER",
+desc = "+20% run shards",
+cost = function() return 30 + meta.greed * 25 end,
+maxed = function() return meta.greed >= 4 end,
+tag = function() return "LV " .. meta.greed .. "/4" end,
+buy = function() meta.greed = meta.greed + 1 end
+  },
+{
+id = "spread",
+name = "SPREAD BOOT",
+desc = "3-way cone blast",
+cost = function() return 55 end,
+maxed = function() return meta.hasSpread end,
+tag = function()
+if meta.boot == "spread" then return "EQUIPPED" end
+return meta.hasSpread and "EQUIP" or "55 SHD"
+    end,
+buy = function()
+meta.hasSpread = true
+meta.boot = "spread"
+    end,
+equip = function()
+meta.boot = (meta.boot == "spread") and "pulse" or "spread"
+    end
+  },
+{
+id = "beam",
+name = "HEAVY BEAM",
+desc = "piercing rail bolt",
+cost = function() return 85 end,
+maxed = function() return meta.hasBeam end,
+tag = function()
+if meta.boot == "beam" then return "EQUIPPED" end
+return meta.hasBeam and "EQUIP" or "85 SHD"
+    end,
+buy = function()
+meta.hasBeam = true
+meta.boot = "beam"
+    end,
+equip = function()
+meta.boot = (meta.boot == "beam") and "pulse" or "beam"
+    end
+  },
+{
+id = "aegis",
+name = "START AEGIS",
+desc = "begin with 1 shield",
+cost = function() return 75 end,
+maxed = function() return meta.hasAegis end,
+tag = function() return meta.hasAegis and "ACTIVE" or "75 SHD" end,
+buy = function() meta.hasAegis = true end
+  }
+}
+local function btnRect(y, bw, bh)
+bw = bw or 220
+bh = bh or 44
+return { x = math.floor(w * 0.5 - bw * 0.5), y = y, w = bw, h = bh }
+end
+local function shopRect(i)
+local cols = 4
+local cw = 166
+local ch = 122
+local gap = 14
+local row = math.floor((i - 1) / cols)
+local col = (i - 1) % cols
+local rc = (row == 0) and 4 or (#shop - 4)
+local sx = math.floor((w - (rc * cw + (rc - 1) * gap)) * 0.5)
+return { x = sx + col * (cw + gap), y = 146 + row * (ch + 18), w = cw, h = ch }
+end
+local function cycleBoot()
+local list = { "pulse" }
+if meta.hasSpread then list[#list + 1] = "spread" end
+if meta.hasBeam then list[#list + 1] = "beam" end
+if #list == 1 then
+setMsg("UNLOCK BOOTS IN WORKSHOP", { 1, 0.86, 0.30 })
+return
+  end
+local idx = 1
+for i = 1, #list do
+if list[i] == meta.boot then idx = i; break end
+  end
+meta.boot = list[(idx % #list) + 1]
+saveMeta()
+end
+local function applyMeta()
+p.maxHp = 4 + meta.hp
+p.hp = p.maxHp
+p.maxAmmo = 8 + meta.cell * 2
+p.ammo = p.maxAmmo
+if meta.hasAegis then
+c5.maxShld = c5.maxShld + 1
+c5.shld = c5.maxShld
+  end
+c6.beams = {}
+c6.banked = false
+c6.earned = 0
+c6.bonShd = 0
+c6.newBest = false
+p.c6 = true
+end
+local function startRun()
+reset()
+init3()
+init4()
+init5()
+applyMeta()
+c6.st = "play"
+end
+local function fireBeam()
+local bw = 10 + c5.wide * 5
+local bx = p.x + p.w * 0.5 - bw * 0.5
+local by = p.y + p.h
+local bh = 185
+for i = 1, #plat do
+    local pl = plat[i]
+    if (pl.k == "w" or pl.k == "s" or pl.k == "m") and pl.y >= by then
+        if bx + bw > pl.x and bx < pl.x + pl.w then
+            local distY = pl.y - by
+            if distY < bh then bh = distY end
+      end
+    end
+  end
+if bh < 14 then bh = 14 end
+local box = { x = bx, y = by, w = bw, h = bh }
+c6.beams[#c6.beams + 1] = { x = bx, y = by, w = bw, h = bh, life = 0.14, max = 0.14 }
+addShk(0.08, 3)
+for j = #foes, 1, -1 do
+    local f = foes[j]
+    if hit(box, f) then
+        f.hp = f.hp - 2
+        f.fl = 0.09
+        if f.hp <= 0 then
+            local fx, fy = f.x + f.w * 0.5, f.y + f.h * 0.5
+            spawnBits(fx, fy, { 0.38, 0.94, 1 }, 10, 175)
+            table.remove(foes, j)
+            kills = kills + 1
+            cmb = cmb + 1
+            if cmb > maxCmb then maxCmb = cmb end
+            local mult = 1 + math.floor(cmb / 3) * 0.5
+            local g = math.floor(30 * mult)
+            pts = pts + g
+            spawnLoot(fx, fy, 1 + math.min(3, math.floor(cmb / 3)), math.min(0.45, cmb * 0.06), 0.15)
+            addPop(fx - 16, fy - 10, "+" .. g, { 0.42, 0.96, 1 })
+      end
+    end
+  end
+local hitBars = {}
+for j = #plat, 1, -1 do
+    local pl = plat[j]
+    if (pl.k == "c" or pl.k == "h" or pl.k == "e") and hit(box, pl) then
+        if pl.k == "e" then
+            hitBars[#hitBars + 1] = { pl.x, pl.y, pl.w, pl.h }
+            table.remove(plat, j)
+      else
+            pl.hp = pl.hp - 2
+            pl.fl = 0.08
+            if pl.hp <= 0 then
+                local px, py = pl.x + pl.w * 0.5, pl.y + pl.h * 0.5
+                spawnBits(px, py, pl.k == "h" and { 0.56, 0.30, 0.22 } or { 0.76, 0.44, 0.18 }, 8, 150)
+                table.remove(plat, j)
+                broken = broken + 1
+                pts = pts + (pl.k == "h" and 15 or 10)
+                spawnLoot(px, py, pl.k == "h" and 2 or 1, 0.14, 0.10)
+        end
+      end
+    end
+  end
+for i = 1, #hitBars do
+    local b = hitBars[i]
+    local cx, cy = b[1] + b[3] * 0.5, b[2] + b[4] * 0.5
+    blowBarrel(b[1], b[2], b[3], b[4])
+    cmb = cmb + 1
+    if cmb > maxCmb then maxCmb = cmb end
+    pts = pts + 25
+    spawnLoot(cx, cy, 2, 0.35, 0.18)
+    addPop(cx - 18, cy - 12, "BLAST!", { 1, 0.58, 0.22 })
+    for j = #foes, 1, -1 do
+        local f = foes[j]
+        local dx = (f.x + f.w * 0.5) - cx
+        local dy = (f.y + f.h * 0.5) - cy
+        if math.sqrt(dx * dx + dy * dy) <= 88 then
+            spawnBits(f.x + f.w * 0.5, f.y + f.h * 0.5, { 0.92, 0.32, 0.32 }, 8, 160)
+            table.remove(foes, j)
+            kills = kills + 1
+            pts = pts + 30
+      end
+    end
+  end
+end
+local load5 = love.load
+function love.load()
+load5()
+loadMeta()
+cupid.input.bind("go", { "return", "pad:a" })
+cupid.input.bind("back", { "escape", "b", "pad:b" })
+applyMeta()
+c6.st = "title"
+end
+local rs5 = love.resize
+function love.resize(nw, nh)
+if rs5 then rs5(nw, nh) end
+w, h = nw, nh
+rx = w - wallW
+end
+local mp5 = love.mousepressed
+function love.mousepressed(x, y, btn)
+if btn ~= 1 then return end
+if c6.st == "play" then
+    if mp5 then mp5(x, y, btn) end
+    return
+  end
+if c6.st == "title" then
+    if cupid.pointInside(btnRect(318, 224, 48), x, y) then
+        startRun()
+    elseif cupid.pointInside(btnRect(378, 224, 42), x, y) then
+        c6.prevSt = "title"
+        c6.st = "shop"
+    elseif cupid.pointInside(btnRect(432, 224, 38), x, y) then
+        cycleBoot()
+    end
+  elseif c6.st == "shop" then
+    local backB = { x = 24, y = 22, w = 112, h = 36 }
+    if cupid.pointInside(backB, x, y) then
+        c6.st = c6.prevSt
+        return
+    end
+    for i = 1, #shop do
+        if cupid.pointInside(shopRect(i), x, y) then
+            local it = shop[i]
+            if it.maxed() then
+                if it.equip then
+                    it.equip()
+                    saveMeta()
+                    setMsg("BOOT: " .. meta.boot:upper(), { 0.42, 0.96, 0.82 })
+          end
+        else
+                local pr = it.cost()
+                if meta.shd >= pr then
+                    meta.shd = meta.shd - pr
+                    it.buy()
+                    saveMeta()
+                    setMsg("INSTALLED " .. it.name, { 0.42, 0.96, 0.82 })
+          else
+                    setMsg("NEED " .. pr .. " SHARDS", { 1, 0.36, 0.38 })
+          end
+        end
+            return
+      end
+    end
+  elseif c6.st == "over" then
+    if cupid.pointInside(btnRect(344, 224, 46), x, y) then
+        startRun()
+    elseif cupid.pointInside(btnRect(402, 224, 42), x, y) then
+        c6.prevSt = "over"
+        c6.st = "shop"
+    elseif cupid.pointInside(btnRect(456, 224, 36), x, y) then
+        c6.st = "title"
+    end
+  end
+end
+local upd5 = love.update
+function love.update(dt)
+local step = math.min(dt, 0.025)
+if c6.msgT > 0 then c6.msgT = math.max(0, c6.msgT - step) end
+if c6.st == "title" then
+    cupid.update(dt)
+    if cupid.input.pressed("go") or cupid.input.pressed("fire") then
+        startRun()
+    end
+    return
+  end
+if c6.st == "shop" then
+    cupid.update(dt)
+    if cupid.input.pressed("back") then
+        c6.st = c6.prevSt
+    end
+    return
+  end
+if c6.st == "over" then
+    cupid.update(dt)
+    if cupid.input.pressed("reset") or cupid.input.pressed("go") then
+        startRun()
+    elseif cupid.input.pressed("back") then
+        c6.st = "title"
+    end
+    return
+  end
+if not p.c6 then applyMeta() end
+upd5(dt)
+if not p.c6 then
+    applyMeta()
+    return
+  end
+if dead then
+    if not c6.banked then
+        c6.bonShd = math.floor(shd * meta.greed * 0.20)
+        c6.earned = shd + c6.bonShd
+        meta.shd = meta.shd + c6.earned
+        meta.runs = meta.runs + 1
+        if depth > meta.bestD then meta.bestD = depth; c6.newBest = true end
+        if pts > meta.bestP then meta.bestP = pts; c6.newBest = true end
+        if maxCmb > meta.bestC then meta.bestC = maxCmb end
+        saveMeta()
+        c6.banked = true
+        c6.st = "over"
+    end
+    return
+  end
+if c5.open then return end
+for i = #c6.beams, 1, -1 do
+    c6.beams[i].life = c6.beams[i].life - step
+    if c6.beams[i].life <= 0 then table.remove(c6.beams, i) end
+  end
+local addS = {}
+for i = #shots, 1, -1 do
+    local b = shots[i]
+    if not b.b6 and not b.side then
+        b.b6 = true
+        if meta.boot == "spread" then
+            b.life = 0.42
+            p.cd = 0.18
+            if p.vy > -145 then p.vy = -145 end
+            addS[#addS + 1] = { x = b.x - 2, y = b.y, w = b.w, h = 11, vx = -155, vy = 580, life = 0.40, m5 = true, side = true, b6 = true }
+            addS[#addS + 1] = { x = b.x + 2, y = b.y, w = b.w, h = 11, vx = 155, vy = 580, life = 0.40, m5 = true, side = true, b6 = true }
+      elseif meta.boot == "beam" then
+            table.remove(shots, i)
+            p.cd = 0.22
+            if p.vy > -165 then p.vy = -165 end
+            fireBeam()
+      end
+    end
+  end
+for i = 1, #addS do
+    shots[#shots + 1] = addS[i]
+  end
+if meta.mag > 0 and magT <= 0 then
+    local px = p.x + p.w * 0.5
+    local py = p.y + p.h * 0.5
+    local rad = 96 + c5.pull * 75 + meta.mag * 40
+    for i = 1, #drops do
+        local d = drops[i]
+        if (d.k == "s" or d.k == "b") and not d.pulled then
+            local dx = px - (d.x + d.w * 0.5)
+            local dy = py - (d.y + d.h * 0.5)
+            local dist = math.sqrt(dx * dx + dy * dy)
+            if dist < rad and dist > 0.1 then
+                d.x = d.x + (dx / dist) * 330 * step
+                d.y = d.y + (dy / dist) * 330 * step
+        end
+      end
+    end
+  end
+end
+local function drawBtn(r, txt, fill, border, txtCol)
+local mx, my = love.mouse.getPosition()
+local hov = cupid.pointInside(r, mx, my)
+love.graphics.setColor(hov and { fill[1] + 0.08, fill[2] + 0.08, fill[3] + 0.08 } or fill)
+love.graphics.rectangle("fill", r.x, r.y, r.w, r.h)
+love.graphics.setColor(hov and { 1, 1, 1 } or border)
+love.graphics.rectangle("line", r.x, r.y, r.w, r.h)
+love.graphics.setColor(txtCol or { 1, 1, 1 })
+love.graphics.printf(txt, r.x, r.y + math.floor(r.h * 0.5) - 7, r.w, "center")
+end
+local draw5 = love.draw
+function love.draw()
+draw5()
+if c6.st == "play" then
+    if #c6.beams > 0 then
+        local ox, oy = 0, 0
+        if shk > 0 then
+            ox = (love.math.random() - 0.5) * shkM * 2
+            oy = (love.math.random() - 0.5) * shkM * 2
+      end
+        love.graphics.setScissor(lx, 0, rx - lx, h)
+        love.graphics.push()
+        love.graphics.translate(ox, -camY + oy)
+        for i = 1, #c6.beams do
+            local bm = c6.beams[i]
+            local a = bm.life / bm.max
+            love.graphics.setColor(0.32, 0.90, 1, a * 0.85)
+            love.graphics.rectangle("fill", bm.x, bm.y, bm.w, bm.h)
+            love.graphics.setColor(1, 1, 1, a)
+            love.graphics.rectangle("fill", bm.x + 3, bm.y, math.max(2, bm.w - 6), bm.h)
+      end
+        love.graphics.pop()
+        love.graphics.setScissor()
+    end
+love.graphics.setColor(0.70, 0.76, 0.84)
+    love.graphics.print("boot " .. meta.boot:upper(), rx + 12, h - 26)
+    return
+  end
+if c6.st == "title" then
+    love.graphics.setColor(0.05, 0.05, 0.07, 0.86)
+    love.graphics.rectangle("fill", 0, 0, w, h)
+local px = math.floor(w * 0.5 - 230)
+    love.graphics.setColor(0.11, 0.12, 0.15)
+    love.graphics.rectangle("fill", px, 72, 460, 426)
+    love.graphics.setColor(0.42, 0.96, 0.82)
+    love.graphics.rectangle("line", px, 72, 460, 426)
+    love.graphics.rectangle("fill", px, 72, 460, 6)
+love.graphics.setColor(0.86, 0.96, 0.92)
+    love.graphics.printf("S U B - L E V E L", 0, 108, w, "center")
+    love.graphics.setColor(0.58, 0.64, 0.72)
+    love.graphics.printf("VERTICAL SHAFT DESCENT", 0, 134, w, "center")
+love.graphics.setColor(0.16, 0.18, 0.22)
+    love.graphics.rectangle("fill", px + 26, 170, 408, 72)
+    love.graphics.setColor(0.32, 0.36, 0.44)
+    love.graphics.rectangle("line", px + 26, 170, 408, 72)
+love.graphics.setColor(0.92, 0.94, 0.98)
+    love.graphics.printf("BEST DEPTH: " .. meta.bestD .. "m    BEST PTS: " .. meta.bestP, 0, 184, w, "center")
+    love.graphics.setColor(0.35, 0.94, 0.88)
+    love.graphics.printf("SHARDS: " .. meta.shd .. "    TOP CHAIN: x" .. meta.bestC .. "    RUNS: " .. meta.runs, 0, 212, w, "center")
+love.graphics.setColor(0.72, 0.76, 0.82)
+    love.graphics.printf("A/D OR ARROWS: MOVE   |   SPACE: JUMP + FIRE   |   R: RESET", 0, 268, w, "center")
+drawBtn(btnRect(318, 224, 48), "DROP IN [ENTER]", { 0.16, 0.44, 0.40 }, { 0.42, 0.96, 0.82 }, { 1, 1, 1 })
+    drawBtn(btnRect(378, 224, 42), "WORKSHOP (" .. meta.shd .. " SHD)", { 0.18, 0.20, 0.26 }, { 1, 0.86, 0.30 }, { 1, 0.90, 0.40 })
+    drawBtn(btnRect(432, 224, 38), "BOOT: " .. meta.boot:upper(), { 0.14, 0.16, 0.22 }, { 0.56, 0.64, 0.76 }, { 0.88, 0.92, 0.98 })
+if c6.msgT > 0 then
+        love.graphics.setColor(c6.msgCol[1], c6.msgCol[2], c6.msgCol[3])
+        love.graphics.printf(c6.msg, 0, 514, w, "center")
+    end
+  elseif c6.st == "shop" then
+    love.graphics.setColor(0.05, 0.05, 0.07, 0.92)
+    love.graphics.rectangle("fill", 0, 0, w, h)
+drawBtn({ x = 24, y = 22, w = 112, h = 36 }, "< BACK", { 0.16, 0.18, 0.24 }, { 0.56, 0.62, 0.72 }, { 1, 1, 1 })
+love.graphics.setColor(1, 0.88, 0.32)
+    love.graphics.printf("WORKSHOP   |   SHARDS: " .. meta.shd, 0, 32, w, "center")
+    love.graphics.setColor(0.68, 0.74, 0.82)
+    love.graphics.printf("CLICK MODULE TO INSTALL OR EQUIP  (SAVES AUTO)", 0, 68, w, "center")
+    love.graphics.setColor(0.42, 0.96, 0.82)
+    love.graphics.printf("ACTIVE BOOT: " .. meta.boot:upper(), 0, 96, w, "center")
+local mx, my = love.mouse.getPosition()
+    for i = 1, #shop do
+        local it = shop[i]
+        local r = shopRect(i)
+        local mxed = it.maxed()
+        local pr = it.cost()
+        local can = meta.shd >= pr
+        local hov = cupid.pointInside(r, mx, my)
+love.graphics.setColor(hov and { 0.20, 0.22, 0.28 } or { 0.13, 0.14, 0.18 })
+        love.graphics.rectangle("fill", r.x, r.y, r.w, r.h)
+local br = mxed and { 0.38, 0.94, 0.78 } or (can and { 1, 0.86, 0.30 } or { 0.32, 0.35, 0.42 })
+        love.graphics.setColor(br)
+        love.graphics.rectangle("line", r.x, r.y, r.w, r.h)
+        love.graphics.rectangle("fill", r.x, r.y, r.w, 4)
+love.graphics.setColor(1, 1, 1)
+        love.graphics.printf(it.name, r.x + 6, r.y + 18, r.w - 12, "center")
+        love.graphics.setColor(0.72, 0.78, 0.86)
+        love.graphics.printf(it.desc, r.x + 6, r.y + 48, r.w - 12, "center")
+local foot = mxed and it.tag() or (it.tag() .. " - " .. pr .. " SHD")
+        if it.equip and not mxed then foot = pr .. " SHD" end
+        if it.id == "aegis" and not mxed then foot = pr .. " SHD" end
+        love.graphics.setColor(mxed and { 0.38, 0.94, 0.78 } or (can and { 1, 0.88, 0.34 } or { 0.54, 0.56, 0.62 }))
+        love.graphics.printf(foot, r.x + 6, r.y + 88, r.w - 12, "center")
+    end
+if c6.msgT > 0 then
+        love.graphics.setColor(c6.msgCol[1], c6.msgCol[2], c6.msgCol[3])
+        love.graphics.printf(c6.msg, 0, 444, w, "center")
+    end
+  elseif c6.st == "over" then
+    love.graphics.setColor(0.05, 0.05, 0.07, 0.90)
+    love.graphics.rectangle("fill", 0, 0, w, h)
+local px = math.floor(w * 0.5 - 230)
+    love.graphics.setColor(0.11, 0.12, 0.15)
+    love.graphics.rectangle("fill", px, 84, 460, 434)
+    love.graphics.setColor(0.95, 0.30, 0.34)
+    love.graphics.rectangle("line", px, 84, 460, 434)
+    love.graphics.rectangle("fill", px, 84, 460, 6)
+love.graphics.setColor(1, 0.36, 0.38)
+    love.graphics.printf("SIGNAL LOST  -  SECTOR " .. sec, 0, 114, w, "center")
+if c6.newBest then
+        love.graphics.setColor(1, 0.88, 0.32)
+        love.graphics.printf("NEW RECORD", 0, 140, w, "center")
+    end
+love.graphics.setColor(0.16, 0.18, 0.22)
+    love.graphics.rectangle("fill", px + 26, 170, 408, 146)
+    love.graphics.setColor(0.32, 0.36, 0.44)
+    love.graphics.rectangle("line", px + 26, 170, 408, 146)
+love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("DEPTH: " .. depth .. "m   (BEST " .. meta.bestD .. "m)", 0, 186, w, "center")
+    love.graphics.printf("SCORE: " .. pts .. "   (BEST " .. meta.bestP .. ")", 0, 212, w, "center")
+    love.graphics.printf("KILLS: " .. kills .. "   TOP CHAIN: x" .. maxCmb .. "   MODS: " .. c5.mods, 0, 238, w, "center")
+    love.graphics.setColor(0.35, 0.94, 0.88)
+    local bonTxt = (c6.bonShd > 0) and (" (+" .. c6.bonShd .. " SCAV)") or ""
+    love.graphics.printf("SHARDS BANKED: +" .. c6.earned .. bonTxt .. "   TOTAL: " .. meta.shd, 0, 272, w, "center")
+drawBtn(btnRect(344, 224, 46), "DROP AGAIN [R / ENTER]", { 0.16, 0.44, 0.40 }, { 0.42, 0.96, 0.82 }, { 1, 1, 1 })
+    drawBtn(btnRect(402, 224, 42), "WORKSHOP (" .. meta.shd .. " SHD)", { 0.18, 0.20, 0.26 }, { 1, 0.86, 0.30 }, { 1, 0.90, 0.40 })
+    drawBtn(btnRect(456, 224, 36), "TITLE SCREEN", { 0.14, 0.16, 0.22 }, { 0.50, 0.54, 0.64 }, { 0.82, 0.86, 0.92 })
+  end
+end
 
 
 
