@@ -434,7 +434,501 @@ end
   
 
 
+function love.draw()
+    local tc = trimCols[((sec - 1) % #trimCols) + 1]
+love.graphics.clear(0.08, 0.08, 0.10)
+local ox, oy = 0, 0
+    if shk > 0 then
+        ox = (love.math.random() - 0.5) * shkM * 2
+        oy = (love.math.random() - 0.5) * shkM * 2
+  end
+  
+love.graphics.push()
+    love.graphics.translate(ox, -camY + oy)
+love.graphics.setColor(0.12, 0.12, 0.15)
+    for i = 1, #deco do
+        local d = deco[i]
+        love.graphics.rectangle("fill", d.x, d.y, d.w, d.h)
+  end
+  
+local firstMark = math.max(1000, math.floor(camY / 1000) * 1000)
+    for my = firstMark, camY + h + 1000, 1000 do
+        love.graphics.setColor(tc[1], tc[2], tc[3], 0.3)
+        love.graphics.rectangle("fill", lx, my, rx - lx, 2)
+  end
+  
+for i = 1, #plat do
+        local pl = plat[i]
+        local sx = 0
+        if pl.k == "g" and pl.on then
+            sx = (love.math.random() - 0.5) * 4
+    end
+        if pl.fl > 0 then
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.rectangle("fill", pl.x + sx, pl.y, pl.w, pl.h)
+    elseif pl.k == "w" then
+            love.graphics.setColor(0.18, 0.18, 0.22)
+            love.graphics.rectangle("fill", pl.x, pl.y, pl.w, pl.h)
+            love.graphics.setColor(tc[1], tc[2], tc[3])
+            love.graphics.rectangle("line", pl.x, pl.y, pl.w, pl.h)
+    elseif pl.k == "m" then
+            love.graphics.setColor(0.24, 0.44, 0.52)
+            love.graphics.rectangle("fill", pl.x, pl.y, pl.w, pl.h)
+            love.graphics.setColor(0.75, 0.90, 0.95, 0.7)
+            love.graphics.rectangle("line", pl.x, pl.y, pl.w, pl.h)
+    elseif pl.k == "g" then
+            love.graphics.setColor(pl.on and { 0.58, 0.38, 0.28 } or { 0.34, 0.36, 0.40 })
+            love.graphics.rectangle("fill", pl.x + sx, pl.y, pl.w, pl.h)
+            love.graphics.setColor(0.14, 0.14, 0.16)
+            for gx = pl.x + 12, pl.x + pl.w - 16, 20 do
+                love.graphics.rectangle("fill", gx + sx, pl.y + 4, 8, pl.h - 8)
+      end
+      
+    elseif pl.k == "e" then
+            love.graphics.setColor(0.76, 0.20, 0.18)
+            love.graphics.rectangle("fill", pl.x, pl.y, pl.w, pl.h)
+            love.graphics.setColor(0.95, 0.76, 0.22)
+            love.graphics.rectangle("fill", pl.x + 6, pl.y + 12, pl.w - 12, 12)
+            love.graphics.setColor(1, 0.85, 0.65, 0.65)
+            love.graphics.rectangle("line", pl.x, pl.y, pl.w, pl.h)
+    elseif pl.k == "c" then
+            love.graphics.setColor(0.76, 0.44, 0.18)
+            love.graphics.rectangle("fill", pl.x, pl.y, pl.w, pl.h)
+            love.graphics.setColor(0.32, 0.17, 0.08)
+            love.graphics.rectangle("line", pl.x + 5, pl.y + 5, pl.w - 10, pl.h - 10)
+            love.graphics.setColor(0.92, 0.72, 0.48, 0.6)
+            love.graphics.rectangle("line", pl.x, pl.y, pl.w, pl.h)
+    elseif pl.k == "h" then
+            love.graphics.setColor(0.56, 0.30, 0.22)
+            love.graphics.rectangle("fill", pl.x, pl.y, pl.w, pl.h)
+            if pl.hp == 1 then
+                love.graphics.setColor(0.12, 0.08, 0.08)
+                love.graphics.rectangle("fill", pl.x + 12, pl.y + 12, pl.w - 24, pl.h - 24)
+      else
+                love.graphics.setColor(0.78, 0.56, 0.44)
+                love.graphics.rectangle("line", pl.x + 6, pl.y + 6, pl.w - 12, pl.h - 12)
+      end
+      
+            love.graphics.setColor(0.9, 0.78, 0.72, 0.65)
+            love.graphics.rectangle("line", pl.x, pl.y, pl.w, pl.h)
+    else
+            love.graphics.setColor(0.30, 0.32, 0.37)
+            love.graphics.rectangle("fill", pl.x, pl.y, pl.w, pl.h)
+            love.graphics.setColor(0.70, 0.74, 0.80, 0.45)
+            love.graphics.rectangle("line", pl.x, pl.y, pl.w, pl.h)
+    end
+  end
 
+  
+for i = 1, #bits do
+        local b = bits[i]
+        love.graphics.setColor(b.col[1], b.col[2], b.col[3], b.life / b.max)
+        love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
+  end
+love.graphics.setColor(1, 0.88, 0.38)
+    for i = 1, #shots do
+        local b = shots[i]
+        love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
+  end
+  
+if mFlash > 0 then
+        love.graphics.setColor(1, 0.96, 0.75)
+        love.graphics.rectangle("fill", p.x + 4, p.y + p.h, p.w - 8, 8)
+  end
+love.graphics.setColor(0.78, 0.92, 0.85)
+    love.graphics.rectangle("fill", p.x, p.y, p.w, p.h)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.rectangle("line", p.x, p.y, p.w, p.h)
+love.graphics.pop()
+love.graphics.setColor(0.14, 0.14, 0.17)
+    love.graphics.rectangle("fill", 0, 0, lx, h)
+    love.graphics.rectangle("fill", rx, 0, wallW, h)
+    love.graphics.setColor(tc[1], tc[2], tc[3])
+    love.graphics.rectangle("fill", lx - 3, 0, 3, h)
+    love.graphics.rectangle("fill", rx, 0, 3, h)
+for my = firstMark, camY + h + 1000, 1000 do
+        local sy = my - camY
+        if sy > -20 and sy < h + 20 then
+            love.graphics.setColor(tc[1], tc[2], tc[3])
+            love.graphics.rectangle("fill", lx - 14, sy, 11, 2)
+            love.graphics.print(math.floor(my / 10) .. "m", 16, sy - 7)
+    end
+  end
+
+  
+love.graphics.setColor(1, 1, 1)
+    love.graphics.print("depth " .. depth .. "m", 14, 14)
+    love.graphics.print("sec " .. sec, 14, 34)
+    love.graphics.print("charge " .. p.ammo .. "/" .. p.maxAmmo, 14, 54)
+    love.graphics.print("crates " .. broken, 14, 74)
+    love.graphics.print("blasts " .. booms, 14, 94)
+end
+
+
+local foes = {}
+local eb = {}
+local hstop = 0
+local kills = 0
+local dead = false
+local spawnY = 380
+local function init3()
+    foes = {}
+    eb = {}
+    hstop = 0
+    kills = 0
+    dead = false
+    spawnY = 380
+    p.hp = 4
+    p.maxHp = 4
+    p.inv = 0
+end
+
+
+local function addFoe(k, x, y, extra)
+    local f = {
+        k = k,
+        x = x,
+        y = y,
+        w = 24,
+        h = 24,
+        hp = 2,
+        fl = 0,
+        vx = 0,
+        vy = 0,
+        cd = 1.4
+  }
+    if k == "d" then
+        f.w, f.h = 26, 20
+        f.hp = 2
+        f.vx = (love.math.random() < 0.5 and -1 or 1) * (85 + sec * 10)
+  elseif k == "n" then
+        f.w, f.h = 22, 22
+        f.hp = 3
+  elseif k == "t" then
+        f.w, f.h = 18, 22
+        f.hp = 2
+        f.cd = 1.0 + love.math.random() * 0.9
+  elseif k == "k" then
+        f.w, f.h = 22, 16
+        f.hp = 1
+        f.vx = (love.math.random() < 0.5 and -1 or 1) * (60 + sec * 8)
+  end
+    if extra then
+        for key, val in pairs(extra) do
+            f[key] = val
+    end
+  end
+  
+    foes[#foes + 1] = f
+end
+
+
+local function clearSpot(x, y, fw, fh)
+    local box = { x = x, y = y, w = fw, h = fh }
+    for i = 1, #plat do
+        if hit(box, plat[i]) then return false end
+  end
+    return true
+end
+local function spawnBand(y)
+    local placed = false
+    for i = 1, #plat do
+        local pl = plat[i]
+        if pl.k == "s" and pl.w >= 90 and pl.y >= y and pl.y < y + 230 then
+            if love.math.random() < 0.5 then
+                local fx = pl.x + math.floor((pl.w - 22) * 0.5)
+                if clearSpot(fx, pl.y - 16, 22, 16) then
+                    addFoe("k", fx, pl.y - 16, { minX = pl.x + 2, maxX = pl.x + pl.w - 2 })
+                    placed = true
+                    break
+        end
+      end
+    end
+  end
+local r = love.math.random()
+    if r < 0.38 then
+        for _ = 1, 6 do
+            local fx = love.math.random(lx + 30, rx - 56)
+            local fy = love.math.random(y + 20, y + 190)
+            if clearSpot(fx, fy, 26, 20) then
+                addFoe("d", fx, fy)
+                break
+      end
+    end
+  elseif r < 0.72 then
+        for _ = 1, 6 do
+            local fx = love.math.random(lx + 30, rx - 52)
+            local fy = love.math.random(y + 25, y + 195)
+            if clearSpot(fx, fy, 22, 22) then
+                addFoe("n", fx, fy)
+                break
+      end
+    end
+  else
+        local leftSide = love.math.random() < 0.5
+        local tx = leftSide and lx or (rx - 18)
+        local ty = love.math.random(y + 30, y + 185)
+        if clearSpot(tx, ty, 18, 22) then
+            addFoe("t", tx, ty, { dir = leftSide and 1 or -1 })
+    end
+  end
+if not placed and love.math.random() < 0.45 then
+        for _ = 1, 6 do
+            local fx = love.math.random(lx + 30, rx - 56)
+            local fy = love.math.random(y + 25, y + 195)
+            if clearSpot(fx, fy, 22, 22) then
+                addFoe(love.math.random() < 0.5 and "d" or "n", fx, fy)
+                break
+      end
+    end
+  end
+end
+
+
+local function hurt()
+    if p.inv > 0 or dead then return end
+    p.hp = p.hp - 1
+    p.inv = 1.05
+    hstop = 0.06
+    addShk(0.22, 7)
+    spawnBits(p.x + p.w / 2, p.y + p.h / 2, { 0.95, 0.28, 0.30 }, 12, 190)
+    if p.hp <= 0 then
+        dead = true
+  end
+end
+
+
+local load2 = love.load
+function love.load()
+    load2()
+    init3()
+end
+local upd2 = love.update
+function love.update(dt)
+    if p.hp == nil then init3() end
+if dead then
+        cupid.update(dt)
+        if cupid.input.pressed("reset") then
+            reset()
+            init3()
+    end
+        return
+  end
+  
+if hstop > 0 then
+        cupid.update(dt)
+        if cupid.input.pressed("reset") then
+            reset()
+            init3()
+            return
+    end
+        hstop = math.max(0, hstop - math.min(dt, 0.025))
+        return
+  end
+local prevBot = p.y + p.h
+    local prevBooms = booms
+    local bar = {}
+    for i = 1, #plat do
+        local pl = plat[i]
+        if pl.k == "e" then
+            bar[#bar + 1] = { pl = pl, cx = pl.x + pl.w / 2, cy = pl.y + pl.h / 2 }
+    end
+  end
+
+  
+for i = #shots, 1, -1 do
+        local b = shots[i]
+        for j = #foes, 1, -1 do
+            local f = foes[j]
+            if hit(b, f) then
+                f.hp = f.hp - 1
+                f.fl = 0.08
+                if f.hp <= 0 then
+                    spawnBits(f.x + f.w / 2, f.y + f.h / 2, { 0.92, 0.34, 0.34 }, 10, 170)
+                    table.remove(foes, j)
+                    kills = kills + 1
+                    addShk(0.08, 3)
+        end
+                table.remove(shots, i)
+                break
+      end
+    end
+  end
+
+  
+upd2(dt)
+if p.hp == nil then
+        init3()
+        return
+  end
+local step = math.min(dt, 0.025)
+    p.inv = math.max(0, p.inv - step)
+if booms > prevBooms then
+        local live = {}
+        for i = 1, #plat do live[plat[i]] = true end
+        for i = 1, #bar do
+            if not live[bar[i].pl] then
+                local cx, cy = bar[i].cx, bar[i].cy
+                for j = #foes, 1, -1 do
+                    local f = foes[j]
+                    local dx = (f.x + f.w / 2) - cx
+                    local dy = (f.y + f.h / 2) - cy
+                    if math.sqrt(dx * dx + dy * dy) <= 88 then
+                        spawnBits(f.x + f.w / 2, f.y + f.h / 2, { 0.92, 0.32, 0.32 }, 8, 160)
+                        table.remove(foes, j)
+                        kills = kills + 1
+          end
+        end
+      end
+    end
+  end
+
+  
+while spawnY < camY + h + 420 do
+        spawnBand(spawnY)
+        spawnY = spawnY + 230
+  end
+for i = #foes, 1, -1 do
+        local f = foes[i]
+        if f.fl > 0 then f.fl = math.max(0, f.fl - step) end
+if f.k == "d" then
+            f.x = f.x + f.vx * step
+            if f.x < lx + 6 then
+                f.x = lx + 6
+                f.vx = math.abs(f.vx)
+      elseif f.x + f.w > rx - 6 then
+                f.x = rx - 6 - f.w
+                f.vx = -math.abs(f.vx)
+      end
+    elseif f.k == "k" then
+            f.x = f.x + f.vx * step
+            if f.minX and f.x < f.minX then
+                f.x = f.minX
+                f.vx = math.abs(f.vx)
+      elseif f.maxX and f.x + f.w > f.maxX then
+                f.x = f.maxX - f.w
+                f.vx = -math.abs(f.vx)
+      end
+    elseif f.k == "t" then
+            f.cd = f.cd - step
+            if f.cd <= 0 and f.y > camY - 20 and f.y < camY + h + 20 then
+                f.cd = math.max(1.15, 2.0 - sec * 0.08)
+                local dir = f.dir or -1
+                eb[#eb + 1] = {
+                    x = (dir == 1) and (f.x + f.w) or (f.x - 10),
+                    y = f.y + f.h / 2 - 4,
+                    w = 10,
+                    h = 8,
+                    vx = dir * (220 + sec * 18),
+                    life = 2.6
+        }
+      end
+    end
+
+    
+if hit(p, f) then
+            local stomp = (p.y + p.h > prevBot or p.vy > 0) and (prevBot <= f.y + f.h * 0.55)
+            if stomp and f.k ~= "n" then
+                p.vy = -345
+                p.ground = false
+                p.ammo = p.maxAmmo
+                hstop = 0.05
+                addShk(0.11, 4)
+                spawnBits(f.x + f.w / 2, f.y + f.h / 2, { 0.96, 0.72, 0.25 }, 10, 170)
+                table.remove(foes, i)
+                kills = kills + 1
+      else
+                hurt()
+      end
+    elseif f.y + f.h < camY - 140 then
+            table.remove(foes, i)
+    end
+  end
+for i = #eb, 1, -1 do
+        local b = eb[i]
+        b.x = b.x + b.vx * step
+        b.life = b.life - step
+        local rm = b.life <= 0 or b.x + b.w < lx or b.x > rx
+        if not rm and hit(b, p) then
+            rm = true
+            hurt()
+    end
+        if not rm then
+            for j = 1, #plat do
+                if plat[j].k == "w" and hit(b, plat[j]) then
+                    rm = true
+                    break
+        end
+      end
+    end
+        if rm then table.remove(eb, i) end
+  end
+end
+local draw2 = love.draw
+function love.draw()
+    draw2()
+local ox, oy = 0, 0
+    if shk > 0 then
+        ox = (love.math.random() - 0.5) * shkM * 2
+        oy = (love.math.random() - 0.5) * shkM * 2
+  end
+  
+love.graphics.setScissor(lx, 0, rx - lx, h)
+    love.graphics.push()
+    love.graphics.translate(ox, -camY + oy)
+for i = 1, #foes do
+        local f = foes[i]
+        if f.fl > 0 then
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
+    elseif f.k == "d" then
+            love.graphics.setColor(0.86, 0.28, 0.34)
+            love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
+            love.graphics.setColor(1, 0.85, 0.5)
+            love.graphics.rectangle("fill", f.x + 6, f.y + 6, f.w - 12, 6)
+    elseif f.k == "n" then
+            love.graphics.setColor(0.68, 0.22, 0.22)
+            love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
+            love.graphics.setColor(1, 0.38, 0.22)
+            love.graphics.rectangle("fill", f.x + 5, f.y + 5, f.w - 10, f.h - 10)
+            love.graphics.setColor(1, 0.85, 0.65, 0.6)
+            love.graphics.rectangle("line", f.x, f.y, f.w, f.h)
+    elseif f.k == "t" then
+            love.graphics.setColor(0.42, 0.62, 0.36)
+            love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
+            love.graphics.setColor(0.95, 0.9, 0.6)
+            love.graphics.rectangle("line", f.x, f.y, f.w, f.h)
+    else
+            love.graphics.setColor(0.76, 0.52, 0.22)
+            love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
+            love.graphics.setColor(1, 0.9, 0.6, 0.65)
+            love.graphics.rectangle("line", f.x, f.y, f.w, f.h)
+    end
+  end
+
+
+  
+love.graphics.setColor(1, 0.36, 0.38)
+    for i = 1, #eb do
+        local b = eb[i]
+        love.graphics.rectangle("fill", b.x, b.y, b.w, b.h)
+  end
+if p.inv and p.inv > 0 and math.floor(love.timer.getTime() * 18) % 2 == 0 then
+        love.graphics.setColor(0.95, 0.30, 0.32, 0.75)
+        love.graphics.rectangle("fill", p.x, p.y, p.w, p.h)
+  end
+love.graphics.pop()
+    love.graphics.setScissor()
+love.graphics.setColor(1, 1, 1)
+    love.graphics.print("hp " .. (p.hp or 4) .. "/" .. (p.maxHp or 4), 14, 114)
+    love.graphics.print("kills " .. kills, 14, 134)
+if dead then
+        love.graphics.setColor(0, 0, 0, 0.72)
+        love.graphics.rectangle("fill", 0, 0, w, h)
+        love.graphics.setColor(1, 0.35, 0.35)
+        love.graphics.printf("DOWN  -  PRESS R TO RETRY", 0, h / 2 - 12, w, "center")
+  end
+end
 
 
 
@@ -474,6 +968,8 @@ life = 11,
 pulled = false
     }
   end
+
+
 local function spawnLoot(x, y, n, bigC, itemC)
 for _ = 1, n do
 local k = (love.math.random() < bigC) and "b" or "s"
@@ -490,6 +986,8 @@ addDrop("m", x, y)
       end
     end
   end
+
+
 local function init4()
 drops = {}
 pops = {}
@@ -510,6 +1008,8 @@ function love.load()
 load3()
 init4()
   end
+
+
 local upd3 = love.update
 function love.update(dt)
 if not p.c4 then init4() end
@@ -531,6 +1031,8 @@ if not wasDead and not wasHstop then
         end
       end
     end
+
+  
 upd3(dt)
 if not p.c4 then
     init4()
@@ -568,6 +1070,8 @@ if not wasDead and not wasHstop then
             addPop(s.x - 16, s.y - 10, "+" .. g, cmb >= 3 and { 1, 0.88, 0.32 } or { 0.95, 0.95, 0.95 })
         end
       end
+
+    
 local liveP = {}
     for i = 1, #plat do liveP[plat[i]] = true end
     for i = 1, #snapP do
@@ -589,6 +1093,8 @@ local liveP = {}
         end
       end
     end
+
+  
 if p.hp < prevHp then
     if cmb >= 3 then
         addPop(p.x - 14, p.y - 16, "CHAIN LOST", { 0.95, 0.34, 0.34 })
@@ -619,6 +1125,7 @@ if p.hp < prevHp then
       end
     cmb = 0
     end
+  
 wasG = p.ground
 trCd = math.max(0, trCd - step)
 if trCd <= 0 and (p.vy > 360 or p.vy < -280 or ovT > 0) then
@@ -649,6 +1156,7 @@ for i = #drops, 1, -1 do
             d.pulled = false
         end
       end
+    
 if not d.pulled then
         d.vy = math.min(460, d.vy + 540 * step)
         d.vx = d.vx * (1 - math.min(1, step * 2.4))
@@ -783,6 +1291,7 @@ for i = 1, #pops do
 love.graphics.pop()
     love.graphics.setScissor()
     end
+  
 local hx = rx + 12
 love.graphics.setColor(1, 1, 1)
 love.graphics.print("pts " .. pts, hx, 14)
