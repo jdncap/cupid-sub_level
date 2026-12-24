@@ -1331,6 +1331,464 @@ if dead then
   end
 
 
+local gates = {}
+local waves = {}
+local c5 = {}
+local uPool = {
+{ id = "wide", name = "WIDE BLAST", desc = "+6 shot width" },
+{ id = "wave", name = "STOMP WAVE", desc = "shockwave on stomp" },
+{ id = "cell", name = "EXTRA CELL", desc = "+3 max charge" },
+{ id = "twin", name = "SIDE JETS", desc = "add angled side bolts" },
+{ id = "pull", name = "DEEP PULL", desc = "+75 shard pull range" },
+{ id = "shld", name = "AEGIS PLATE", desc = "+1 shield (recharges)" },
+{ id = "hull", name = "PATCH KIT", desc = "+1 max hp, heal +2" }
+}
+local function init5()
+gates = {}
+waves = {}
+c5 = {
+open = false,
+picks = {},
+nextLock = 350,
+lockNum = 0,
+gateY = 920,
+flash = 0,
+wide = 0,
+wave = 0,
+twin = 0,
+pull = 0,
+shld = 0,
+maxShld = 0,
+mods = 0
+  }
+p.c5 = true
+end
+local function cardRect(i)
+local cw = 172
+local ch = 128
+local gap = 18
+local sx = math.floor((w - (cw * 3 + gap * 2)) * 0.5)
+return {
+x = sx + (i - 1) * (cw + gap),
+y = math.floor(h * 0.5 - ch * 0.5 + 16),
+w = cw,
+h = ch
+  }
+end
+
+local function openLock()
+c5.open = true
+c5.lockNum = c5.lockNum + 1
+c5.flash = 0.32
+eb = {}
+if c5.maxShld > 0 and c5.shld < c5.maxShld then
+c5.shld = c5.maxShld
+  end
+local bag = {}
+for i = 1, #uPool do bag[i] = uPool[i] end
+for i = #bag, 2, -1 do
+local j = love.math.random(1, i)
+bag[i], bag[j] = bag[j], bag[i]
+  end
+c5.picks = { bag[1], bag[2], bag[3] }
+end
+
+
+local function applyPick(u)
+if not u then return end
+if u.id == "wide" then
+c5.wide = c5.wide + 1
+  elseif u.id == "wave" then
+c5.wave = c5.wave + 1
+  elseif u.id == "cell" then
+p.maxAmmo = p.maxAmmo + 3
+p.ammo = p.maxAmmo
+  elseif u.id == "twin" then
+c5.twin = math.min(2, c5.twin + 1)
+  elseif u.id == "pull" then
+c5.pull = c5.pull + 1
+  elseif u.id == "shld" then
+c5.maxShld = c5.maxShld + 1
+c5.shld = c5.maxShld
+  elseif u.id == "hull" then
+p.maxHp = p.maxHp + 1
+p.hp = math.min(p.maxHp, p.hp + 2)
+  end
+c5.mods = c5.mods + 1
+c5.open = false
+c5.picks = {}
+p.inv = math.max(p.inv or 0, 0.85)
+p.ammo = p.maxAmmo
+addPop(p.x - 18, p.y - 18, u.name, { 0.42, 0.96, 0.82 })
+spawnBits(p.x + p.w / 2, p.y + p.h / 2, { 0.42, 0.96, 0.82 }, 12, 165)
+end
+local function addGate(y)
+local kind = (sec >= 2 and love.math.random() < 0.48) and "s" or "c"
+if kind == "c" then
+gates[#gates + 1] = {
+k = "c",
+y = y,
+h = 10,
+st = "off",
+t = 1.0 + love.math.random() * 0.9
+    }
+  else
+local gw = math.max(84, 118 - sec * 6)
+local gx = love.math.random(lx + 24, rx - gw - 24)
+local spd = 85 + sec * 14
+gates[#gates + 1] = {
+k = "s",
+y = y,
+h = 10,
+gx = gx,
+gw = gw,
+vx = (love.math.random() < 0.5 and -1 or 1) * spd
+    }
+  end
+end
+
+local function gateHit()
+if (p.inv or 0) > 0 or dead then return end
+if c5.shld > 0 then
+c5.shld = c5.shld - 1
+p.inv = 1.15
+hstop = 0.05
+addShk(0.15, 5)
+spawnBits(p.x + p.w / 2, p.y + p.h / 2, { 0.32, 0.88, 1 }, 14, 185)
+addPop(p.x - 14, p.y - 16, "SHIELD!", { 0.35, 0.90, 1 })
+  else
+hurt()
+  end
+end
+
+local load4 = love.load
+function love.load()
+load4()
+cupid.input.bind("p1", { "1" })
+cupid.input.bind("p2", { "2" })
+cupid.input.bind("p3", { "3" })
+init5()
+end
+local mp4 = love.mousepressed
+function love.mousepressed(x, y, btn)
+if mp4 then mp4(x, y, btn) end
+if c5.open and btn == 1 then
+for i = 1, #c5.picks do
+if cupid.pointInside(cardRect(i), x, y) then
+applyPick(c5.picks[i])
+return
+      end
+    end
+  end
+end
+
+
+local upd4 = love.update
+function love.update(dt)
+if not p.c5 then init5() end
+if c5.open then
+    cupid.update(dt)
+    if c5.flash > 0 then c5.flash = math.max(0, c5.flash - math.min(dt, 0.025)) end
+    if cupid.input.pressed("p1") then applyPick(c5.picks[1])
+    elseif cupid.input.pressed("p2") then applyPick(c5.picks[2])
+    elseif cupid.input.pressed("p3") then applyPick(c5.picks[3])
+    elseif cupid.input.pressed("reset") then
+        reset()
+        init3()
+        init4()
+        init5()
+    end
+    return
+  end
+  
+local prevHp = p.hp or 4
+local prevCmb = cmb
+local prevKills = kills
+local prevDead = dead
+local step = math.min(dt, 0.025)
+for i = #shots, 1, -1 do
+    local b = shots[i]
+    if b.vx then
+        b.x = b.x + b.vx * step
+        if b.x < lx or b.x + b.w > rx then
+            table.remove(shots, i)
+      end
+    end
+  end
+
+  
+upd4(dt)
+if not p.c5 then
+    init5()
+    return
+  end
+
+  
+if c5.shld > 0 and p.hp < prevHp then
+    p.hp = prevHp
+    dead = prevDead
+    cmb = prevCmb
+    c5.shld = c5.shld - 1
+    p.inv = 1.15
+    spawnBits(p.x + p.w / 2, p.y + p.h / 2, { 0.32, 0.88, 1 }, 14, 185)
+    addPop(p.x - 14, p.y - 16, "SHIELD!", { 0.35, 0.90, 1 })
+  end
+
+  
+if dead then return end
+if c5.flash > 0 then c5.flash = math.max(0, c5.flash - step) end
+local newSide = {}
+for i = 1, #shots do
+    local b = shots[i]
+    if not b.m5 then
+        b.m5 = true
+        if c5.wide > 0 then
+            local addW = c5.wide * 6
+            b.x = b.x - addW * 0.5
+            b.w = b.w + addW
+      end
+        if c5.twin > 0 and not b.side then
+            local angSpd = 125
+            newSide[#newSide + 1] = { x = b.x, y = b.y, w = 5, h = 11, vx = -angSpd, vy = 620, life = 0.52, m5 = true, side = true }
+            newSide[#newSide + 1] = { x = b.x + b.w - 5, y = b.y, w = 5, h = 11, vx = angSpd, vy = 620, life = 0.52, m5 = true, side = true }
+            if c5.twin >= 2 then
+                newSide[#newSide + 1] = { x = b.x, y = b.y, w = 4, h = 10, vx = -220, vy = 580, life = 0.45, m5 = true, side = true }
+                newSide[#newSide + 1] = { x = b.x + b.w - 4, y = b.y, w = 4, h = 10, vx = 220, vy = 580, life = 0.45, m5 = true, side = true }
+        end
+      end
+    end
+  end
+
+
+  
+for i = 1, #newSide do
+    shots[#shots + 1] = newSide[i]
+  end
+
+  
+if c5.wave > 0 and kills > prevKills and p.vy == -345 then
+    local maxR = 115 + c5.wave * 42
+    waves[#waves + 1] = {
+        cx = p.x + p.w / 2,
+        y = p.y + p.h - 4,
+        r = 16,
+        maxR = maxR,
+        h = 16,
+        life = 0.24,
+        max = 0.24
+    }
+    addShk(0.14, 5)
+  end
+
+  
+for i = #waves, 1, -1 do
+    local wv = waves[i]
+    wv.life = wv.life - step
+    wv.r = wv.r + (wv.maxR / wv.max) * step
+    local box = { x = wv.cx - wv.r, y = wv.y - wv.h * 0.5, w = wv.r * 2, h = wv.h }
+for j = #foes, 1, -1 do
+        local f = foes[j]
+        if hit(box, f) then
+            spawnBits(f.x + f.w / 2, f.y + f.h / 2, { 0.45, 0.96, 0.85 }, 8, 175)
+            addDrop("s", f.x + f.w / 2, f.y + f.h / 2)
+            table.remove(foes, j)
+            kills = kills + 1
+            cmb = cmb + 1
+            if cmb > maxCmb then maxCmb = cmb end
+            pts = pts + 35
+      end
+    end
+
+    
+for j = #plat, 1, -1 do
+        local pl = plat[j]
+        if (pl.k == "c" or pl.k == "h") and hit(box, pl) then
+            spawnBits(pl.x + pl.w / 2, pl.y + pl.h / 2, { 0.78, 0.48, 0.22 }, 6, 150)
+            addDrop("s", pl.x + pl.w / 2, pl.y + pl.h / 2)
+            table.remove(plat, j)
+            broken = broken + 1
+            pts = pts + 12
+      end
+    end
+if wv.life <= 0 then table.remove(waves, i) end
+  end
+if c5.pull > 0 and magT <= 0 then
+    local px = p.x + p.w / 2
+    local py = p.y + p.h / 2
+    local rad = 96 + c5.pull * 75
+    for i = 1, #drops do
+        local d = drops[i]
+        if (d.k == "s" or d.k == "b") and not d.pulled then
+            local dx = px - (d.x + d.w / 2)
+            local dy = py - (d.y + d.h / 2)
+            local dist = math.sqrt(dx * dx + dy * dy)
+            if dist < rad and dist > 0.1 then
+                d.x = d.x + (dx / dist) * 340 * step
+                d.y = d.y + (dy / dist) * 340 * step
+        end
+      end
+    end
+  end
+
+  
+while c5.gateY < camY + h + 440 do
+    addGate(c5.gateY)
+    c5.gateY = c5.gateY + math.max(300, 440 - sec * 18)
+  end
+
+  
+for i = #gates, 1, -1 do
+    local g = gates[i]
+    if g.k == "c" then
+        g.t = g.t - step
+        if g.t <= 0 then
+            if g.st == "off" then
+                g.st = "warn"
+                g.t = 0.82
+        elseif g.st == "warn" then
+                g.st = "on"
+                g.t = 0.95
+        else
+                g.st = "off"
+                g.t = math.max(1.15, 1.85 - sec * 0.08)
+        end
+      end
+        if g.st == "on" then
+            local beam = { x = lx + 12, y = g.y, w = rx - lx - 24, h = g.h }
+            if hit(p, beam) then gateHit() end
+      end
+    else
+        g.gx = g.gx + g.vx * step
+        if g.gx < lx + 18 then
+            g.gx = lx + 18
+            g.vx = math.abs(g.vx)
+      elseif g.gx + g.gw > rx - 18 then
+            g.gx = rx - 18 - g.gw
+            g.vx = -math.abs(g.vx)
+      end
+        local lBeam = { x = lx + 12, y = g.y, w = math.max(0, g.gx - (lx + 12)), h = g.h }
+        local rBeam = { x = g.gx + g.gw, y = g.y, w = math.max(0, (rx - 12) - (g.gx + g.gw)), h = g.h }
+        if (lBeam.w > 0 and hit(p, lBeam)) or (rBeam.w > 0 and hit(p, rBeam)) then
+            gateHit()
+      end
+    end
+    
+    if g.y + g.h < camY - 140 then
+        table.remove(gates, i)
+    end
+  end
+  
+if depth >= c5.nextLock then
+    c5.nextLock = c5.nextLock + 350
+    openLock()
+  end
+end
+
+
+local draw4 = love.draw
+function love.draw()
+draw4()
+local ox, oy = 0, 0
+if shk > 0 then
+    ox = (love.math.random() - 0.5) * shkM * 2
+    oy = (love.math.random() - 0.5) * shkM * 2
+  end
+  
+if not dead then
+    love.graphics.setScissor(lx, 0, rx - lx, h)
+    love.graphics.push()
+    love.graphics.translate(ox, -camY + oy)
+for i = 1, #gates do
+        local g = gates[i]
+        love.graphics.setColor(0.28, 0.30, 0.36)
+        love.graphics.rectangle("fill", lx, g.y - 4, 14, g.h + 8)
+        love.graphics.rectangle("fill", rx - 14, g.y - 4, 14, g.h + 8)
+        love.graphics.setColor(0.75, 0.78, 0.84)
+        love.graphics.rectangle("line", lx, g.y - 4, 14, g.h + 8)
+        love.graphics.rectangle("line", rx - 14, g.y - 4, 14, g.h + 8)
+if g.k == "c" then
+            if g.st == "warn" then
+                if math.floor(love.timer.getTime() * 16) % 2 == 0 then
+                    love.graphics.setColor(1, 0.78, 0.22, 0.85)
+                    love.graphics.rectangle("fill", lx + 14, g.y + 4, rx - lx - 28, 2)
+          end
+        elseif g.st == "on" then
+                love.graphics.setColor(0.98, 0.20, 0.26, 0.88)
+                love.graphics.rectangle("fill", lx + 14, g.y, rx - lx - 28, g.h)
+                love.graphics.setColor(1, 0.88, 0.88)
+                love.graphics.rectangle("fill", lx + 14, g.y + 3, rx - lx - 28, g.h - 6)
+        end
+      else
+            local lw = math.max(0, g.gx - (lx + 14))
+            local rx0 = g.gx + g.gw
+            local rw = math.max(0, (rx - 14) - rx0)
+            love.graphics.setColor(0.95, 0.24, 0.42, 0.9)
+            if lw > 0 then love.graphics.rectangle("fill", lx + 14, g.y, lw, g.h) end
+            if rw > 0 then love.graphics.rectangle("fill", rx0, g.y, rw, g.h) end
+            love.graphics.setColor(1, 0.90, 0.94)
+            if lw > 0 then love.graphics.rectangle("fill", lx + 14, g.y + 3, lw, g.h - 6) end
+            if rw > 0 then love.graphics.rectangle("fill", rx0, g.y + 3, rw, g.h - 6) end
+            love.graphics.setColor(0.45, 0.95, 0.85)
+            love.graphics.rectangle("fill", g.gx - 3, g.y - 3, 3, g.h + 6)
+            love.graphics.rectangle("fill", rx0, g.y - 3, 3, g.h + 6)
+      end
+    end
+
+    
+for i = 1, #waves do
+        local wv = waves[i]
+        local a = wv.life / wv.max
+        love.graphics.setColor(0.35, 0.96, 0.84, a * 0.75)
+        love.graphics.rectangle("fill", wv.cx - wv.r, wv.y - wv.h * 0.5, wv.r * 2, wv.h)
+        love.graphics.setColor(1, 1, 1, a)
+        love.graphics.rectangle("line", wv.cx - wv.r, wv.y - wv.h * 0.5, wv.r * 2, wv.h)
+    end
+if c5.shld > 0 then
+        love.graphics.setColor(0.32, 0.88, 1)
+        love.graphics.rectangle("line", p.x - 4, p.y - 4, p.w + 8, p.h + 8)
+    end
+love.graphics.pop()
+    love.graphics.setScissor()
+  end
+
+  
+local rem = math.max(0, c5.nextLock - depth)
+love.graphics.setColor(0.76, 0.82, 0.90)
+love.graphics.print("lock " .. rem .. "m", 14, 154)
+if c5.maxShld > 0 then
+    love.graphics.setColor(0.35, 0.90, 1)
+    love.graphics.print("shld " .. c5.shld .. "/" .. c5.maxShld, 14, 174)
+  end
+if c5.mods > 0 then
+    love.graphics.setColor(0.42, 0.96, 0.82)
+    love.graphics.print("mods " .. c5.mods, 14, 194)
+  end
+if c5.flash > 0 then
+    love.graphics.setColor(0.42, 0.96, 0.82, c5.flash * 0.8)
+    love.graphics.rectangle("fill", lx, 0, rx - lx, h)
+  end
+  
+if c5.open then
+    love.graphics.setColor(0, 0, 0, 0.78)
+    love.graphics.rectangle("fill", 0, 0, w, h)
+love.graphics.setColor(0.42, 0.96, 0.82)
+    love.graphics.printf("AIRLOCK " .. c5.lockNum .. "  -  PICK MODULE (1-3 OR CLICK)", 0, h * 0.5 - 102, w, "center")
+local mx, my = love.mouse.getPosition()
+    for i = 1, #c5.picks do
+        local u = c5.picks[i]
+        local r = cardRect(i)
+        local hov = cupid.pointInside(r, mx, my)
+        love.graphics.setColor(hov and { 0.22, 0.26, 0.34 } or { 0.14, 0.16, 0.20 })
+        love.graphics.rectangle("fill", r.x, r.y, r.w, r.h)
+        love.graphics.setColor(hov and { 1, 0.90, 0.35 } or { 0.42, 0.96, 0.82 })
+        love.graphics.rectangle("line", r.x, r.y, r.w, r.h)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf("[" .. i .. "] " .. u.name, r.x + 8, r.y + 26, r.w - 16, "center")
+        love.graphics.setColor(0.76, 0.82, 0.88)
+        love.graphics.printf(u.desc, r.x + 8, r.y + 68, r.w - 16, "center")
+    end
+  end
+end
 
 
 
