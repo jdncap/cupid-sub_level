@@ -2433,6 +2433,7 @@ c7.lastHp = p.hp or 4
 c7.lastMods = c5.mods or 0
 p.c7 = true
 end
+
 local function pauseBtnRect()
 return { x = rx + 10, y = h - 38, w = math.max(84, wallW - 20), h = 26 }
 end
@@ -2442,6 +2443,7 @@ load6()
 cupid.input.bind("pause", { "escape", "p", "pad:start" })
 init7()
 end
+
 local rs6 = love.resize
 function love.resize(nw, nh)
 local oldLx = lx
@@ -2482,6 +2484,8 @@ for i = 1, #waves do waves[i].cx = waves[i].cx + dlx end
 for i = 1, #c6.beams do c6.beams[i].x = c6.beams[i].x + dlx end
   end
 end
+
+
 local mp6 = love.mousepressed
 function love.mousepressed(x, y, btn)
 if btn ~= 1 then return end
@@ -2498,12 +2502,14 @@ if c6.st == "play" and c7.paused then
     end
     return
   end
+  
 if c6.st == "play" and not c5.open and not dead then
     if cupid.pointInside(pauseBtnRect(), x, y) then
         c7.paused = true
         return
     end
   end
+  
 if mp6 then mp6(x, y, btn) end
 end
 local upd6 = love.update
@@ -2513,6 +2519,7 @@ c7.paused = false
 upd6(dt)
 return
   end
+  
 if not p.c7 then init7() end
 if c7.paused then
     cupid.update(dt)
@@ -2525,6 +2532,8 @@ if c7.paused then
     end
     return
   end
+
+  
 upd6(dt)
 if c6.st ~= "play" then return end
 if not p.c7 then
@@ -2540,6 +2549,7 @@ if cupid.input.pressed("pause") then
     c7.paused = true
     return
   end
+  
 c7.rt = c7.rt + step
 if (p.hp or 4) < c7.lastHp then
     c7.dmgF = 0.28
@@ -2559,6 +2569,8 @@ if not c7.passedD and c7.oldBestD >= 50 and depth > c7.oldBestD then
     addShk(0.10, 3)
   end
 end
+
+
 local function drawPips(x, y, uw, cur, tot, cols, colOn, colOff, ph)
 local gap = 3
 local pw = math.floor((uw - (cols - 1) * gap) / cols)
@@ -2601,6 +2613,8 @@ if c7.oldBestD >= 50 then
             love.graphics.print("BEST " .. c7.oldBestD .. "m", rx - 82, by - 15)
       end
     end
+
+    
 if (p.hp or 4) == 1 then
         local a = 0.22 + math.abs(math.sin(love.timer.getTime() * 8)) * 0.32
         love.graphics.setColor(1, 0.22, 0.26, a)
@@ -2615,6 +2629,7 @@ if c7.modF > 0 then
         love.graphics.setColor(0.38, 0.96, 0.82, c7.modF * 0.9)
         love.graphics.rectangle("fill", lx, 0, rx - lx, h)
     end
+    
 if c7.banT > 0 then
         local a = math.min(1, c7.banT * 1.6)
         local bw = math.min(340, rx - lx - 24)
@@ -2626,6 +2641,7 @@ if c7.banT > 0 then
         love.graphics.rectangle("fill", bx, 18, bw, 3)
         love.graphics.printf(c7.ban, bx, 26, bw, "center")
     end
+    
 love.graphics.setScissor()
 love.graphics.setColor(0.11, 0.11, 0.14)
     love.graphics.rectangle("fill", 0, 0, lx - 3, h)
@@ -2641,6 +2657,8 @@ local firstMark = math.max(1000, math.floor(camY / 1000) * 1000)
             love.graphics.rectangle("fill", lx - 10, sy, 7, 2)
       end
     end
+
+    
 local lx0 = 10
     local luw = lx - 22
 love.graphics.setColor(0.16, 0.17, 0.21)
@@ -2726,6 +2744,7 @@ local by = 204
         love.graphics.rectangle("fill", rx0, by + 16, math.floor(ruw * (ovT / 4.5)), 8)
         by = by + 34
     end
+    
     if magT > 0 then
         love.graphics.setColor(0.32, 0.86, 1)
         love.graphics.print("MAGNET", rx0, by)
@@ -2734,6 +2753,8 @@ local by = 204
         love.graphics.setColor(0.32, 0.86, 1)
         love.graphics.rectangle("fill", rx0, by + 16, math.floor(ruw * (magT / 6.0)), 8)
     end
+
+    
 local bCol = (meta.boot == "beam") and { 0.32, 0.90, 1 } or ((meta.boot == "spread") and { 1, 0.66, 0.26 } or { 0.78, 0.92, 0.85 })
     love.graphics.setColor(0.15, 0.16, 0.20)
     love.graphics.rectangle("fill", rx0, h - 94, ruw, 46)
@@ -2746,6 +2767,7 @@ local bCol = (meta.boot == "beam") and { 0.32, 0.90, 1 } or ((meta.boot == "spre
     love.graphics.print(meta.boot:upper(), rx0 + 6, h - 68)
 drawBtn(pauseBtnRect(), "[P] PAUSE", { 0.16, 0.18, 0.24 }, { 0.48, 0.54, 0.64 }, { 0.90, 0.92, 0.96 })
   end
+  
 if c7.paused then
     love.graphics.setColor(0.04, 0.04, 0.06, 0.82)
     love.graphics.rectangle("fill", 0, 0, w, h)
@@ -2773,7 +2795,369 @@ drawBtn(btnRect(298, 224, 44), "RESUME [ESC / P]", { 0.16, 0.44, 0.40 }, { 0.42,
 end
 
 
+local spr = {}
+local snd = {}
+local bgm = nil
+local c8 = {
+mute = false,
+dir = 1,
+hasSpr = false
+}
+local function loadImg(name)
+local paths = { "sprites/" .. name .. ".png", name .. ".png" }
+for i = 1, #paths do
+local ok, img = pcall(love.graphics.newImage, paths[i])
+if ok and img then
+img:setFilter("nearest", "nearest")
+c8.hasSpr = true
+return img
+    end
+  end
+return nil
+end
 
+
+local function loadSnd(name)
+local paths = {
+"sfx/" .. name .. ".wav",
+name .. ".wav",
+"sfx/" .. name .. ".ogg",
+name .. ".ogg"
+  }
+for i = 1, #paths do
+local ok, src = pcall(love.audio.newSource, paths[i], "static")
+if ok and src then return src end
+  end
+return nil
+end
+local function loadBgm()
+local paths = {
+"sfx/bgm.wav",
+"sfx/bgm.ogg",
+"bgm.wav",
+"bgm.ogg",
+"music.wav",
+"music.ogg"
+  }
+for i = 1, #paths do
+local ok, src = pcall(love.audio.newSource, paths[i], "static")
+if ok and src then
+src:setLooping(true)
+src:setVolume(0.35)
+return src
+    end
+  end
+return nil
+end
+
+
+local function sfx(k, pit, vol)
+if c8.mute then return end
+if k == "boom" and not snd.boom then
+k = "hit"
+pit = (pit or 1) * 0.55
+  elseif k == "jump" and not snd.jump then
+k = "stomp"
+pit = (pit or 1) * 1.25
+  elseif k == "click" and not snd.click then
+k = "pickup"
+pit = (pit or 1) * 1.3
+  end
+local src = snd[k]
+if not src then return end
+pcall(function()
+local c = src:clone()
+if pit then c:setPitch(pit) end
+if vol then c:setVolume(vol) end
+c:play()
+    end)
+end
+
+
+local function setMute(v)
+c8.mute = v
+cupid.save("sub_mute", c8.mute)
+if bgm then
+pcall(function()
+if c8.mute then
+bgm:pause()
+        else
+bgm:play()
+        end
+      end)
+  end
+end
+
+
+local function muteBtnRect()
+if c6.st == "play" and not c7.paused and not c5.open and not dead then
+return { x = rx + 10, y = h - 128, w = math.max(84, wallW - 20), h = 26 }
+  end
+return { x = w - 118, y = 18, w = 102, h = 28 }
+end
+local function init8()
+c8.dir = 1
+p.c8 = true
+end
+
+
+local load7 = love.load
+function love.load()
+load7()
+cupid.input.bind("mute", { "m" })
+c8.mute = cupid.load("sub_mute", false) == true
+spr.player = loadImg("player")
+spr.d = loadImg("drone")
+spr.n = loadImg("mine")
+spr.t = loadImg("turret")
+spr.k = loadImg("crawler")
+spr.c = loadImg("crate")
+spr.h = loadImg("heavy")
+spr.e = loadImg("barrel")
+spr.s = loadImg("shard")
+spr.b = loadImg("bigshard")
+spr.dh = loadImg("medkit")
+spr.dc = loadImg("cell")
+spr.dm = loadImg("magnet")
+snd.shoot = loadSnd("shoot")
+snd.stomp = loadSnd("stomp")
+snd.hit = loadSnd("hit")
+snd.pickup = loadSnd("pickup")
+snd.hurt = loadSnd("hurt")
+snd.airlock = loadSnd("airlock")
+snd.boom = loadSnd("boom")
+snd.jump = loadSnd("jump")
+snd.click = loadSnd("click")
+bgm = loadBgm()
+if bgm and not c8.mute then
+    pcall(function() bgm:play() end)
+  end
+init8()
+end
+
+local mp7 = love.mousepressed
+function love.mousepressed(x, y, btn)
+if btn == 1 and cupid.pointInside(muteBtnRect(), x, y) then
+setMute(not c8.mute)
+if not c8.mute then sfx("click", 1.1, 0.5) end
+return
+  end
+local pSt = c6.st
+local pShd = meta.shd
+local pBoot = meta.boot
+local pMods = c5.mods or 0
+local pPause = c7.paused
+if mp7 then mp7(x, y, btn) end
+if meta.shd < pShd or (c5.mods or 0) > pMods then
+    sfx("airlock", 1.1, 0.75)
+  elseif c6.st ~= pSt or meta.boot ~= pBoot or c7.paused ~= pPause then
+    sfx("click", 1.0, 0.55)
+  end
+end
+
+
+local upd7 = love.update
+function love.update(dt)
+local pSt = c6.st
+local pOpen = c5.open
+local pGrd = p.ground
+local pShots = #shots
+local pBeams = #c6.beams
+local pKills = kills
+local pBrk = broken
+local pBoom = booms
+local pHp = p.hp or 4
+local pShld = c5.shld or 0
+local pShd = shd
+local pOv = ovT
+local pMag = magT
+local pMods = c5.mods or 0
+local pSec = sec
+local pPass = c7.passedD
+upd7(dt)
+
+  
+if cupid.input.pressed("mute") then
+    setMute(not c8.mute)
+  end
+if c6.st == "over" and pSt ~= "over" then
+    sfx("hurt", 0.55, 0.85)
+  end
+if c6.st ~= "play" then return end
+if not p.c8 then
+    init8()
+    return
+  end
+if p.vx and p.vx > 5 then
+    c8.dir = 1
+  elseif p.vx and p.vx < -5 then
+    c8.dir = -1
+  end
+  
+if c7.paused then return end
+if c5.open and not pOpen then
+    sfx("airlock", 1.0, 0.8)
+  end
+if (c5.mods or 0) > pMods then
+    sfx("airlock", 1.25, 0.8)
+  end
+  
+if c5.open or dead then return end
+if #c6.beams > pBeams then
+    sfx("shoot", 0.65, 0.85)
+  elseif #shots > pShots then
+    local pit = (meta.boot == "spread") and 0.82 or (0.95 + love.math.random() * 0.14)
+    sfx("shoot", pit, 0.65)
+  end
+  
+if pGrd and not p.ground and p.vy < -250 then
+    sfx("jump", 1.0, 0.65)
+  end
+if booms > pBoom then
+    sfx("boom", 0.9 + love.math.random() * 0.15, 0.9)
+  end
+  
+local fHit = false
+for i = 1, #foes do
+    local f = foes[i]
+    if f.fl and f.fl > 0.05 and not f.s8 then
+        f.s8 = true
+        fHit = true
+    elseif not f.fl or f.fl <= 0.01 then
+        f.s8 = false
+    end
+  end
+
+  
+if kills > pKills and p.vy == -345 then
+    sfx("stomp", 0.95 + math.min(0.4, cmb * 0.05), 0.85)
+  elseif kills > pKills then
+    sfx("hit", 0.85 + love.math.random() * 0.2, 0.75)
+  elseif broken > pBrk or fHit then
+    sfx("hit", 1.05 + love.math.random() * 0.2, 0.6)
+  end
+if (p.hp or 4) < pHp then
+    sfx("hurt", 0.9, 0.9)
+  elseif (c5.shld or 0) < pShld then
+    sfx("hurt", 1.45, 0.75)
+  end
+if ovT > pOv or magT > pMag or (p.hp or 4) > pHp then
+    sfx("pickup", 1.2, 0.8)
+  elseif shd > pShd then
+    sfx("pickup", 0.92 + math.min(0.45, cmb * 0.05), 0.6)
+  end
+if sec > pSec or (c7.passedD and not pPass) then
+    sfx("airlock", 1.15, 0.75)
+  end
+end
+
+
+local function drawSprBox(img, cx, cy, dw, dh, flip, col)
+local iw, ih = img:getDimensions()
+love.graphics.setColor(col or { 1, 1, 1 })
+love.graphics.draw(img, cx, cy, 0, (flip or 1) * (dw / iw), dh / ih, iw * 0.5, ih * 0.5)
+end
+local draw7 = love.draw
+function love.draw()
+draw7()
+if c8.hasSpr and c6.st == "play" and not c5.open and not dead and not c7.paused then
+    local ox, oy = 0, 0
+    if shk > 0 then
+        ox = (love.math.random() - 0.5) * shkM * 2
+        oy = (love.math.random() - 0.5) * shkM * 2
+    end
+love.graphics.setScissor(lx, 0, rx - lx, h)
+    love.graphics.push()
+    love.graphics.translate(ox, -camY + oy)
+for i = 1, #plat do
+        local pl = plat[i]
+        local img = spr[pl.k]
+        if img then
+            love.graphics.setColor(0.08, 0.08, 0.10)
+            love.graphics.rectangle("fill", pl.x - 1, pl.y - 1, pl.w + 2, pl.h + 2)
+            local col = (pl.fl > 0) and { 1, 0.55, 0.55 } or { 1, 1, 1 }
+            drawSprBox(img, pl.x + pl.w * 0.5, pl.y + pl.h * 0.5, pl.w, pl.h, 1, col)
+            if pl.k == "h" and pl.hp == 1 then
+                love.graphics.setColor(0.10, 0.08, 0.08, 0.72)
+                love.graphics.rectangle("fill", pl.x + 12, pl.y + 12, pl.w - 24, pl.h - 24)
+        end
+      end
+    end
+    
+for i = 1, #drops do
+        local d = drops[i]
+        local dk = (d.k == "s" or d.k == "b") and d.k or ("d" .. d.k)
+        local img = spr[dk]
+        if img then
+            love.graphics.setColor(0.08, 0.08, 0.10)
+            love.graphics.rectangle("fill", d.x - 1, d.y - 1, d.w + 2, d.h + 2)
+            local sz = math.max(16, d.w + 4)
+            drawSprBox(img, d.x + d.w * 0.5, d.y + d.h * 0.5, sz, sz, 1)
+      end
+    end
+    
+for i = 1, #foes do
+        local f = foes[i]
+        local img = spr[f.k]
+        if img then
+            love.graphics.setColor(0.08, 0.08, 0.10)
+            love.graphics.rectangle("fill", f.x - 1, f.y - 1, f.w + 2, f.h + 2)
+            local flip = 1
+            if f.k == "d" or f.k == "k" then
+                flip = (f.vx < 0) and -1 or 1
+        elseif f.k == "t" then
+                flip = (f.dir == -1) and -1 or 1
+        end
+            local sz = math.max(f.w, f.h) + 4
+            local col = (f.fl > 0) and { 1, 0.35, 0.35 } or { 1, 1, 1 }
+            drawSprBox(img, f.x + f.w * 0.5, f.y + f.h * 0.5, sz, sz, flip, col)
+      end
+    end
+    
+if spr.player then
+        love.graphics.setColor(0.08, 0.08, 0.10)
+        love.graphics.rectangle("fill", p.x - 1, p.y - 1, p.w + 2, p.h + 2)
+        local blink = (p.inv or 0) > 0 and math.floor(love.timer.getTime() * 18) % 2 == 0
+        local col = blink and { 1, 0.30, 0.34, 0.72 } or ((ovT > 0) and { 1, 0.94, 0.52 } or { 1, 1, 1 })
+        drawSprBox(spr.player, p.x + p.w * 0.5, p.y + p.h * 0.5, 30, 30, c8.dir, col)
+        if ovT > 0 then
+            love.graphics.setColor(1, 0.90, 0.28)
+            love.graphics.rectangle("line", p.x - 2, p.y - 2, p.w + 4, p.h + 4)
+      end
+        if c5.shld > 0 then
+            love.graphics.setColor(0.32, 0.88, 1)
+            love.graphics.rectangle("line", p.x - 4, p.y - 4, p.w + 8, p.h + 8)
+      end
+    end
+
+    
+for i = 1, #pops do
+        local pp = pops[i]
+        love.graphics.setColor(pp.col[1], pp.col[2], pp.col[3], pp.t / pp.max)
+        love.graphics.print(pp.txt, pp.x, pp.y)
+    end
+    
+love.graphics.pop()
+    love.graphics.setScissor()
+  end
+  
+if c8.hasSpr and c6.st == "title" then
+    local px = math.floor(w * 0.5 - 230)
+    if spr.player then
+        drawSprBox(spr.player, px + 54, 118, 32, 32, 1)
+    end
+    if spr.d then
+        drawSprBox(spr.d, px + 406, 118, 32, 32, -1)
+    end
+  end
+
+
+local mr = muteBtnRect()
+local lbl = c8.mute and "[M] SFX OFF" or "[M] SFX ON"
+local bdr = c8.mute and { 0.88, 0.32, 0.34 } or { 0.42, 0.96, 0.82 }
+local tcol = c8.mute and { 0.95, 0.55, 0.55 } or { 0.88, 0.94, 0.92 }
+drawBtn(mr, lbl, { 0.14, 0.16, 0.20 }, bdr, tcol)
+end
 
   
 
