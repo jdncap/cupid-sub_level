@@ -1826,6 +1826,8 @@ if meta[k] ~= nil then meta[k] = v end
     end
   end
 end
+
+
 local function saveMeta()
 cupid.save("sub_meta", meta)
 end
@@ -1834,6 +1836,8 @@ c6.msg = txt
 c6.msgT = 1.6
 c6.msgCol = col or { 0.42, 0.96, 0.82 }
 end
+
+
 local shop = {
 {
 id = "hp",
@@ -1922,6 +1926,7 @@ bw = bw or 220
 bh = bh or 44
 return { x = math.floor(w * 0.5 - bw * 0.5), y = y, w = bw, h = bh }
 end
+
 local function shopRect(i)
 local cols = 4
 local cw = 166
@@ -1948,6 +1953,8 @@ if list[i] == meta.boot then idx = i; break end
 meta.boot = list[(idx % #list) + 1]
 saveMeta()
 end
+
+
 local function applyMeta()
 p.maxHp = 4 + meta.hp
 p.hp = p.maxHp
@@ -1964,6 +1971,8 @@ c6.bonShd = 0
 c6.newBest = false
 p.c6 = true
 end
+
+
 local function startRun()
 reset()
 init3()
@@ -1986,6 +1995,8 @@ for i = 1, #plat do
       end
     end
   end
+
+  
 if bh < 14 then bh = 14 end
 local box = { x = bx, y = by, w = bw, h = bh }
 c6.beams[#c6.beams + 1] = { x = bx, y = by, w = bw, h = bh, life = 0.14, max = 0.14 }
@@ -2010,6 +2021,8 @@ for j = #foes, 1, -1 do
       end
     end
   end
+
+  
 local hitBars = {}
 for j = #plat, 1, -1 do
     local pl = plat[j]
@@ -2031,6 +2044,8 @@ for j = #plat, 1, -1 do
       end
     end
   end
+
+  
 for i = 1, #hitBars do
     local b = hitBars[i]
     local cx, cy = b[1] + b[3] * 0.5, b[2] + b[4] * 0.5
@@ -2053,6 +2068,8 @@ for i = 1, #hitBars do
     end
   end
 end
+
+
 local load5 = love.load
 function love.load()
 load5()
@@ -2062,12 +2079,15 @@ cupid.input.bind("back", { "escape", "b", "pad:b" })
 applyMeta()
 c6.st = "title"
 end
+
+
 local rs5 = love.resize
 function love.resize(nw, nh)
 if rs5 then rs5(nw, nh) end
 w, h = nw, nh
 rx = w - wallW
 end
+
 local mp5 = love.mousepressed
 function love.mousepressed(x, y, btn)
 if btn ~= 1 then return end
@@ -2090,6 +2110,7 @@ if c6.st == "title" then
         c6.st = c6.prevSt
         return
     end
+    
     for i = 1, #shop do
         if cupid.pointInside(shopRect(i), x, y) then
             local it = shop[i]
@@ -2113,6 +2134,7 @@ if c6.st == "title" then
             return
       end
     end
+    
   elseif c6.st == "over" then
     if cupid.pointInside(btnRect(344, 224, 46), x, y) then
         startRun()
@@ -2124,6 +2146,8 @@ if c6.st == "title" then
     end
   end
 end
+
+
 local upd5 = love.update
 function love.update(dt)
 local step = math.min(dt, 0.025)
@@ -2142,6 +2166,7 @@ if c6.st == "shop" then
     end
     return
   end
+  
 if c6.st == "over" then
     cupid.update(dt)
     if cupid.input.pressed("reset") or cupid.input.pressed("go") then
@@ -2151,12 +2176,16 @@ if c6.st == "over" then
     end
     return
   end
+
+  
 if not p.c6 then applyMeta() end
 upd5(dt)
 if not p.c6 then
     applyMeta()
     return
   end
+
+  
 if dead then
     if not c6.banked then
         c6.bonShd = math.floor(shd * meta.greed * 0.20)
@@ -2172,11 +2201,13 @@ if dead then
     end
     return
   end
+  
 if c5.open then return end
 for i = #c6.beams, 1, -1 do
     c6.beams[i].life = c6.beams[i].life - step
     if c6.beams[i].life <= 0 then table.remove(c6.beams, i) end
   end
+  
 local addS = {}
 for i = #shots, 1, -1 do
     local b = shots[i]
@@ -2196,6 +2227,8 @@ for i = #shots, 1, -1 do
       end
     end
   end
+
+  
 for i = 1, #addS do
     shots[#shots + 1] = addS[i]
   end
@@ -2217,6 +2250,8 @@ if meta.mag > 0 and magT <= 0 then
     end
   end
 end
+
+
 local function drawBtn(r, txt, fill, border, txtCol)
 local mx, my = love.mouse.getPosition()
 local hov = cupid.pointInside(r, mx, my)
@@ -2357,6 +2392,385 @@ end
 
 
 
+local c7 = {
+paused = false,
+rt = 0,
+lastSec = 1,
+oldBestD = 0,
+oldBestP = 0,
+passedD = false,
+ban = "",
+banT = 0,
+banCol = { 0.42, 0.96, 0.82 },
+dmgF = 0,
+modF = 0,
+lastHp = 4,
+lastMods = 0
+}
+local function fmtTime(t)
+local s = math.floor(t)
+local m = math.floor(s / 60)
+local r = s % 60
+return string.format("%02d:%02d", m, r)
+end
+local function showBan(txt, col)
+c7.ban = txt
+c7.banT = 2.2
+c7.banCol = col or { 0.42, 0.96, 0.82 }
+end
+local function init7()
+c7.paused = false
+c7.rt = 0
+c7.lastSec = 1
+c7.oldBestD = meta.bestD
+c7.oldBestP = meta.bestP
+c7.passedD = false
+c7.ban = ""
+c7.banT = 0
+c7.dmgF = 0
+c7.modF = 0
+c7.lastHp = p.hp or 4
+c7.lastMods = c5.mods or 0
+p.c7 = true
+end
+local function pauseBtnRect()
+return { x = rx + 10, y = h - 38, w = math.max(84, wallW - 20), h = 26 }
+end
+local load6 = love.load
+function love.load()
+load6()
+cupid.input.bind("pause", { "escape", "p", "pad:start" })
+init7()
+end
+local rs6 = love.resize
+function love.resize(nw, nh)
+local oldLx = lx
+if rs6 then rs6(nw, nh) end
+w, h = nw, nh
+wallW = math.max(114, math.floor((w - 560) * 0.5))
+if w - wallW * 2 < 360 then
+wallW = math.max(96, math.floor((w - 360) * 0.5))
+  end
+lx = wallW
+rx = w - wallW
+local dlx = lx - oldLx
+if dlx ~= 0 then
+if p.x then
+p.x = math.max(lx, math.min(rx - p.w, p.x + dlx))
+    end
+for i = 1, #plat do
+plat[i].x = plat[i].x + dlx
+if plat[i].minX then plat[i].minX = plat[i].minX + dlx end
+if plat[i].maxX then plat[i].maxX = plat[i].maxX + dlx end
+    end
+for i = 1, #deco do deco[i].x = deco[i].x + dlx end
+for i = 1, #foes do
+foes[i].x = foes[i].x + dlx
+if foes[i].minX then foes[i].minX = foes[i].minX + dlx end
+if foes[i].maxX then foes[i].maxX = foes[i].maxX + dlx end
+    end
+for i = 1, #shots do shots[i].x = shots[i].x + dlx end
+for i = 1, #eb do eb[i].x = eb[i].x + dlx end
+for i = 1, #drops do drops[i].x = drops[i].x + dlx end
+for i = 1, #pops do pops[i].x = pops[i].x + dlx end
+for i = 1, #bits do bits[i].x = bits[i].x + dlx end
+for i = 1, #tr do tr[i].x = tr[i].x + dlx end
+for i = 1, #gates do
+if gates[i].gx then gates[i].gx = gates[i].gx + dlx end
+    end
+for i = 1, #waves do waves[i].cx = waves[i].cx + dlx end
+for i = 1, #c6.beams do c6.beams[i].x = c6.beams[i].x + dlx end
+  end
+end
+local mp6 = love.mousepressed
+function love.mousepressed(x, y, btn)
+if btn ~= 1 then return end
+if c6.st == "play" and c7.paused then
+    if cupid.pointInside(btnRect(298, 224, 44), x, y) then
+        c7.paused = false
+    elseif cupid.pointInside(btnRect(354, 224, 40), x, y) then
+        c7.paused = false
+        startRun()
+        init7()
+    elseif cupid.pointInside(btnRect(406, 224, 38), x, y) then
+        c7.paused = false
+        c6.st = "title"
+    end
+    return
+  end
+if c6.st == "play" and not c5.open and not dead then
+    if cupid.pointInside(pauseBtnRect(), x, y) then
+        c7.paused = true
+        return
+    end
+  end
+if mp6 then mp6(x, y, btn) end
+end
+local upd6 = love.update
+function love.update(dt)
+if c6.st ~= "play" then
+c7.paused = false
+upd6(dt)
+return
+  end
+if not p.c7 then init7() end
+if c7.paused then
+    cupid.update(dt)
+    if cupid.input.pressed("pause") or cupid.input.pressed("go") then
+        c7.paused = false
+    elseif cupid.input.pressed("reset") then
+        c7.paused = false
+        startRun()
+        init7()
+    end
+    return
+  end
+upd6(dt)
+if c6.st ~= "play" then return end
+if not p.c7 then
+    init7()
+    return
+  end
+local step = math.min(dt, 0.025)
+if c7.banT > 0 then c7.banT = math.max(0, c7.banT - step) end
+if c7.dmgF > 0 then c7.dmgF = math.max(0, c7.dmgF - step) end
+if c7.modF > 0 then c7.modF = math.max(0, c7.modF - step) end
+if c5.open or dead then return end
+if cupid.input.pressed("pause") then
+    c7.paused = true
+    return
+  end
+c7.rt = c7.rt + step
+if (p.hp or 4) < c7.lastHp then
+    c7.dmgF = 0.28
+  end
+c7.lastHp = p.hp or 4
+if (c5.mods or 0) > c7.lastMods then
+    c7.modF = 0.24
+  end
+c7.lastMods = c5.mods or 0
+if sec > c7.lastSec then
+    c7.lastSec = sec
+    showBan("SECTOR " .. sec .. "  -  DEPTH THREAT UP", trimCols[((sec - 1) % #trimCols) + 1])
+  end
+if not c7.passedD and c7.oldBestD >= 50 and depth > c7.oldBestD then
+    c7.passedD = true
+    showBan("NEW DEPTH RECORD!", { 1, 0.88, 0.32 })
+    addShk(0.10, 3)
+  end
+end
+local function drawPips(x, y, uw, cur, tot, cols, colOn, colOff, ph)
+local gap = 3
+local pw = math.floor((uw - (cols - 1) * gap) / cols)
+for i = 1, tot do
+local r = math.floor((i - 1) / cols)
+local c = (i - 1) % cols
+local px = x + c * (pw + gap)
+local py = y + r * (ph + gap)
+love.graphics.setColor(i <= cur and colOn or colOff)
+love.graphics.rectangle("fill", px, py, pw, ph)
+love.graphics.setColor(0.08, 0.08, 0.10)
+love.graphics.rectangle("line", px, py, pw, ph)
+  end
+local rows = math.max(1, math.ceil(tot / cols))
+return y + rows * (ph + gap)
+end
+local draw6 = love.draw
+function love.draw()
+draw6()
+if c6.st == "over" then
+    love.graphics.setColor(0.74, 0.80, 0.88)
+    love.graphics.printf("RUN TIME: " .. fmtTime(c7.rt) .. "   BOOT: " .. meta.boot:upper(), 0, 294, w, "center")
+    return
+  end
+if c6.st ~= "play" then return end
+if not c5.open and not dead then
+    local tc = trimCols[((sec - 1) % #trimCols) + 1]
+love.graphics.setScissor(lx, 0, rx - lx, h)
+if c7.oldBestD >= 50 then
+        local by = (c7.oldBestD * 10 + 180) - camY
+        if by > -20 and by < h + 20 then
+            love.graphics.setColor(1, 0.88, 0.32, 0.72)
+            for dx = lx + 8, rx - 20, 18 do
+                love.graphics.rectangle("fill", dx, by, 10, 2)
+        end
+            love.graphics.setColor(0.10, 0.10, 0.13, 0.9)
+            love.graphics.rectangle("fill", rx - 88, by - 16, 82, 16)
+            love.graphics.setColor(1, 0.88, 0.32)
+            love.graphics.rectangle("line", rx - 88, by - 16, 82, 16)
+            love.graphics.print("BEST " .. c7.oldBestD .. "m", rx - 82, by - 15)
+      end
+    end
+if (p.hp or 4) == 1 then
+        local a = 0.22 + math.abs(math.sin(love.timer.getTime() * 8)) * 0.32
+        love.graphics.setColor(1, 0.22, 0.26, a)
+        love.graphics.rectangle("fill", lx, 0, 6, h)
+        love.graphics.rectangle("fill", rx - 6, 0, 6, h)
+    end
+if c7.dmgF > 0 then
+        love.graphics.setColor(0.95, 0.18, 0.22, c7.dmgF * 1.1)
+        love.graphics.rectangle("fill", lx, 0, rx - lx, h)
+    end
+if c7.modF > 0 then
+        love.graphics.setColor(0.38, 0.96, 0.82, c7.modF * 0.9)
+        love.graphics.rectangle("fill", lx, 0, rx - lx, h)
+    end
+if c7.banT > 0 then
+        local a = math.min(1, c7.banT * 1.6)
+        local bw = math.min(340, rx - lx - 24)
+        local bx = math.floor(lx + (rx - lx - bw) * 0.5)
+        love.graphics.setColor(0.08, 0.09, 0.12, 0.90 * a)
+        love.graphics.rectangle("fill", bx, 18, bw, 30)
+        love.graphics.setColor(c7.banCol[1], c7.banCol[2], c7.banCol[3], a)
+        love.graphics.rectangle("line", bx, 18, bw, 30)
+        love.graphics.rectangle("fill", bx, 18, bw, 3)
+        love.graphics.printf(c7.ban, bx, 26, bw, "center")
+    end
+love.graphics.setScissor()
+love.graphics.setColor(0.11, 0.11, 0.14)
+    love.graphics.rectangle("fill", 0, 0, lx - 3, h)
+    love.graphics.rectangle("fill", rx + 3, 0, w - (rx + 3), h)
+    love.graphics.setColor(tc[1], tc[2], tc[3])
+    love.graphics.rectangle("fill", lx - 3, 0, 3, h)
+    love.graphics.rectangle("fill", rx, 0, 3, h)
+local firstMark = math.max(1000, math.floor(camY / 1000) * 1000)
+    for my = firstMark, camY + h + 1000, 1000 do
+        local sy = my - camY
+        if sy > 8 and sy < h - 8 then
+            love.graphics.setColor(tc[1], tc[2], tc[3], 0.85)
+            love.graphics.rectangle("fill", lx - 10, sy, 7, 2)
+      end
+    end
+local lx0 = 10
+    local luw = lx - 22
+love.graphics.setColor(0.16, 0.17, 0.21)
+    love.graphics.rectangle("fill", lx0, 10, luw, 26)
+    love.graphics.setColor(tc[1], tc[2], tc[3])
+    love.graphics.rectangle("fill", lx0, 10, luw, 3)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("SECTOR " .. sec, lx0, 17, luw, "center")
+love.graphics.setColor(0.62, 0.68, 0.76)
+    love.graphics.print("DEPTH", lx0, 44)
+    love.graphics.setColor(c7.passedD and { 1, 0.88, 0.32 } or { 1, 1, 1 })
+    love.graphics.print(depth .. "m", lx0, 60)
+local rem = math.max(0, c5.nextLock - depth)
+    local lPct = math.max(0, math.min(1, (350 - rem) / 350))
+    love.graphics.setColor(0.18, 0.20, 0.25)
+    love.graphics.rectangle("fill", lx0, 80, luw, 8)
+    love.graphics.setColor(0.38, 0.94, 0.80)
+    love.graphics.rectangle("fill", lx0, 80, math.floor(luw * lPct), 8)
+    love.graphics.setColor(0.66, 0.72, 0.80)
+    love.graphics.print("LOCK " .. rem .. "m", lx0, 92)
+local yCur = 118
+    local hpLow = (p.hp or 4) == 1 and math.floor(love.timer.getTime() * 10) % 2 == 0
+    love.graphics.setColor(hpLow and { 1, 0.30, 0.34 } or { 0.84, 0.86, 0.90 })
+    love.graphics.print("HULL " .. (p.hp or 4) .. "/" .. (p.maxHp or 4), lx0, yCur)
+    yCur = drawPips(lx0, yCur + 16, luw, p.hp or 4, p.maxHp or 4, 4, { 0.96, 0.28, 0.36 }, { 0.22, 0.22, 0.27 }, 11) + 8
+if (c5.maxShld or 0) > 0 then
+        love.graphics.setColor(0.35, 0.90, 1)
+        love.graphics.print("AEGIS " .. c5.shld .. "/" .. c5.maxShld, lx0, yCur)
+        yCur = drawPips(lx0, yCur + 16, luw, c5.shld, c5.maxShld, 4, { 0.32, 0.88, 1 }, { 0.18, 0.24, 0.30 }, 9) + 8
+    end
+local ov = ovT > 0
+    love.graphics.setColor(ov and { 1, 0.90, 0.30 } or { 0.84, 0.86, 0.90 })
+    love.graphics.print("CELL " .. p.ammo .. "/" .. p.maxAmmo, lx0, yCur)
+    local cCol = ov and { 1, 0.92, 0.32 } or { 1, 0.80, 0.28 }
+    yCur = drawPips(lx0, yCur + 16, luw, p.ammo, p.maxAmmo, 4, cCol, { 0.22, 0.22, 0.26 }, 9) + 10
+local sy0 = math.max(yCur + 4, h - 94)
+    love.graphics.setColor(0.15, 0.16, 0.20)
+    love.graphics.rectangle("fill", lx0, sy0, luw, 82)
+    love.graphics.setColor(0.28, 0.31, 0.38)
+    love.graphics.rectangle("line", lx0, sy0, luw, 82)
+    love.graphics.setColor(0.76, 0.82, 0.90)
+    love.graphics.print("TIME " .. fmtTime(c7.rt), lx0 + 6, sy0 + 8)
+    love.graphics.print("KILL " .. kills, lx0 + 6, sy0 + 28)
+    love.graphics.print("CRAT " .. broken, lx0 + 6, sy0 + 46)
+    love.graphics.setColor(0.42, 0.96, 0.82)
+    love.graphics.print("MODS " .. (c5.mods or 0), lx0 + 6, sy0 + 64)
+local rx0 = rx + 10
+    local ruw = math.max(84, wallW - 20)
+love.graphics.setColor(0.62, 0.68, 0.76)
+    love.graphics.print("SCORE", rx0, 12)
+    local beatP = c7.oldBestP > 0 and pts > c7.oldBestP
+    love.graphics.setColor(beatP and { 1, 0.88, 0.32 } or { 1, 1, 1 })
+    love.graphics.print(tostring(pts), rx0, 28)
+    love.graphics.setColor(0.48, 0.52, 0.60)
+    love.graphics.print("BEST " .. math.max(meta.bestP, pts), rx0, 46)
+love.graphics.setColor(0.62, 0.68, 0.76)
+    love.graphics.print("SHARDS", rx0, 74)
+    love.graphics.setColor(0.32, 0.94, 0.88)
+    love.graphics.print("+" .. shd, rx0, 90)
+    love.graphics.setColor(0.48, 0.52, 0.60)
+    love.graphics.print("BANK " .. meta.shd, rx0, 108)
+love.graphics.setColor(0.15, 0.16, 0.20)
+    love.graphics.rectangle("fill", rx0, 134, ruw, 56)
+    local cBr = (cmb >= 8) and { 0.35, 0.96, 0.62 } or ((cmb >= 5) and { 1, 0.86, 0.28 } or ((cmb >= 3) and { 0.36, 0.92, 0.86 } or { 0.30, 0.33, 0.40 }))
+    love.graphics.setColor(cBr)
+    love.graphics.rectangle("line", rx0, 134, ruw, 56)
+    love.graphics.print("CHAIN x" .. cmb, rx0 + 6, 141)
+    local nxt = (cmb < 3) and 3 or ((cmb < 5) and 5 or 8)
+    local cPct = math.min(1, cmb / nxt)
+    love.graphics.setColor(0.22, 0.24, 0.30)
+    love.graphics.rectangle("fill", rx0 + 6, 162, ruw - 12, 8)
+    love.graphics.setColor(cBr)
+    love.graphics.rectangle("fill", rx0 + 6, 162, math.floor((ruw - 12) * cPct), 8)
+    love.graphics.setColor(0.62, 0.68, 0.76)
+    love.graphics.print("TOP x" .. maxCmb, rx0 + 6, 173)
+local by = 204
+    if ovT > 0 then
+        love.graphics.setColor(1, 0.90, 0.28)
+        love.graphics.print("OVERDRIVE", rx0, by)
+        love.graphics.setColor(0.20, 0.20, 0.25)
+        love.graphics.rectangle("fill", rx0, by + 16, ruw, 8)
+        love.graphics.setColor(1, 0.90, 0.28)
+        love.graphics.rectangle("fill", rx0, by + 16, math.floor(ruw * (ovT / 4.5)), 8)
+        by = by + 34
+    end
+    if magT > 0 then
+        love.graphics.setColor(0.32, 0.86, 1)
+        love.graphics.print("MAGNET", rx0, by)
+        love.graphics.setColor(0.20, 0.20, 0.25)
+        love.graphics.rectangle("fill", rx0, by + 16, ruw, 8)
+        love.graphics.setColor(0.32, 0.86, 1)
+        love.graphics.rectangle("fill", rx0, by + 16, math.floor(ruw * (magT / 6.0)), 8)
+    end
+local bCol = (meta.boot == "beam") and { 0.32, 0.90, 1 } or ((meta.boot == "spread") and { 1, 0.66, 0.26 } or { 0.78, 0.92, 0.85 })
+    love.graphics.setColor(0.15, 0.16, 0.20)
+    love.graphics.rectangle("fill", rx0, h - 94, ruw, 46)
+    love.graphics.setColor(bCol)
+    love.graphics.rectangle("line", rx0, h - 94, ruw, 46)
+    love.graphics.rectangle("fill", rx0, h - 94, ruw, 3)
+    love.graphics.setColor(0.64, 0.70, 0.78)
+    love.graphics.print("BOOT", rx0 + 6, h - 86)
+    love.graphics.setColor(bCol)
+    love.graphics.print(meta.boot:upper(), rx0 + 6, h - 68)
+drawBtn(pauseBtnRect(), "[P] PAUSE", { 0.16, 0.18, 0.24 }, { 0.48, 0.54, 0.64 }, { 0.90, 0.92, 0.96 })
+  end
+if c7.paused then
+    love.graphics.setColor(0.04, 0.04, 0.06, 0.82)
+    love.graphics.rectangle("fill", 0, 0, w, h)
+local px = math.floor(w * 0.5 - 190)
+    love.graphics.setColor(0.11, 0.12, 0.15)
+    love.graphics.rectangle("fill", px, 132, 380, 336)
+    love.graphics.setColor(0.42, 0.96, 0.82)
+    love.graphics.rectangle("line", px, 132, 380, 336)
+    love.graphics.rectangle("fill", px, 132, 380, 6)
+love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("PAUSED", 0, 158, w, "center")
+love.graphics.setColor(0.16, 0.18, 0.22)
+    love.graphics.rectangle("fill", px + 24, 192, 332, 86)
+    love.graphics.setColor(0.32, 0.36, 0.44)
+    love.graphics.rectangle("line", px + 24, 192, 332, 86)
+love.graphics.setColor(0.90, 0.92, 0.96)
+    love.graphics.printf("DEPTH: " .. depth .. "m   SECTOR: " .. sec .. "   TIME: " .. fmtTime(c7.rt), 0, 206, w, "center")
+    love.graphics.printf("SCORE: " .. pts .. "   SHARDS: +" .. shd, 0, 230, w, "center")
+    love.graphics.setColor(0.42, 0.96, 0.82)
+    love.graphics.printf("BOOT: " .. meta.boot:upper() .. "   MODS: " .. (c5.mods or 0), 0, 254, w, "center")
+drawBtn(btnRect(298, 224, 44), "RESUME [ESC / P]", { 0.16, 0.44, 0.40 }, { 0.42, 0.96, 0.82 }, { 1, 1, 1 })
+    drawBtn(btnRect(354, 224, 40), "RESTART RUN [R]", { 0.18, 0.20, 0.26 }, { 1, 0.86, 0.30 }, { 1, 0.90, 0.40 })
+    drawBtn(btnRect(406, 224, 38), "EXIT TO TITLE", { 0.14, 0.16, 0.22 }, { 0.50, 0.54, 0.64 }, { 0.82, 0.86, 0.92 })
+  end
+end
 
 
 
